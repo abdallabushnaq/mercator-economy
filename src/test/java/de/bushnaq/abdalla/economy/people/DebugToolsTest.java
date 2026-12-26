@@ -71,4 +71,22 @@ class DebugToolsTest {
         assertEquals(j.empty, j.noDemand + j.unprofitable + j.noMoney + j.searching, 1e-6 * j.jobs);
         assertEquals(after - before, j.founded + j.grown - j.worn - j.closed, 1e-6 * j.jobs);
     }
+
+    /** the tool must find the same people as the statistics, and every family has one kind */
+    @Test
+    void aidMapFindsEverybodyWithAid() {
+        PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
+        AidMap        a = new AidMap();
+        double        aided = 0, people = 0;
+        for (int m = 0; m < 120; m++) {
+            PeopleStats s = e.advanceMonth();
+            a.add(e, m / 12);
+            aided += s.aided() * s.people();
+            people += s.people();
+        }
+        assertTrue(aided > 0);
+        assertEquals(aided, a.aided, 0.001 * people);
+        assertEquals(people, a.people, 1e-6);
+        assertEquals(a.aided, a.kinds.values().stream().mapToDouble(k -> k.aided).sum(), 1e-6);
+    }
 }

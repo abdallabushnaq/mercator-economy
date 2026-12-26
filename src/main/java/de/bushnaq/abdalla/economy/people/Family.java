@@ -25,6 +25,8 @@ final class Family {
     /** average monthly income after tax */
     double               income;
     double               incomeThisMonth;
+    /** money for food from the state this month */
+    long                 aid;
     final List<Person>   members    = new ArrayList<>();
     /** months in a row in which everybody had enough food without aid */
     int                  wellFed;

@@ -223,6 +223,24 @@ public final class PeopleMain {
             WorldStress.main(number(args, 1, 8), number(args, 2, 100), args.length > 3 ? args[3] : "");
             return;
         }
+        if (args.length > 0 && args[0].equals("aid")) {
+            int seeds = number(args, 1, 6), years = number(args, 2, 80);
+            IntStream.rangeClosed(1, seeds).parallel().mapToObj(seed -> {
+                AidMap map = new AidMap(), alone = new AidMap();
+                World  w   = new World(p -> {}, seed);
+                // for comparison a single place without harvests, traders and luxuries
+                PeopleEconomy e = new PeopleEconomy(new PeopleParams(), seed);
+                for (int m = 0; m < 12 * years; m++) {
+                    w.advanceMonth();
+                    e.advanceMonth();
+                    for (PeopleEconomy x : w.places)
+                        map.add(x, m / 12);
+                    alone.add(e, m / 12);
+                }
+                return "world " + seed + ", years 0 to " + years + ": " + map + "a single place alone: " + alone;
+            }).forEachOrdered(System.out::println);
+            return;
+        }
         if (args.length > 0 && args[0].equals("empty")) {
             int seeds = number(args, 1, 6), from = number(args, 2, 20), years = number(args, 3, 30);
             List<EmptyJobs[]> found = IntStream.rangeClosed(1, seeds).parallel().mapToObj(seed -> {

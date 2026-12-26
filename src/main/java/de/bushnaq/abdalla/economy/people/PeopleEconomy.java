@@ -535,7 +535,7 @@ public final class PeopleEconomy {
         return x.age() < p.adultAge ? p.childAppetite : 1;
     }
 
-    private double need(Family f) {
+    double need(Family f) {
         // families only change while people are born, marry and die
         if (!familiesChange && f.needVersion == needVersion)
             return f.need;
@@ -619,6 +619,7 @@ public final class PeopleEconomy {
     private void buyFoodForThisMonth(Family f, List<Business> farms) {
         long    need  = Math.round(need(f) * UNIT);
         boolean aid   = false;
+        f.aid = 0;
         for (int attempt = 0; attempt < 3 && f.account.goods() < need; attempt++) {
             long missing = need - f.account.goods();
             // first the usual few farms, then all of them
@@ -633,6 +634,7 @@ public final class PeopleEconomy {
                 long paid = Math.min(short_, state.money());
                 ledger.pay(state, f.account, paid);
                 aidPaid += paid / UNIT;
+                f.aid += paid;
                 aid |= paid > 0;
             }
         }

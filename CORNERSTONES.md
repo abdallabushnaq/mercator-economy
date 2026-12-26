@@ -55,6 +55,8 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 
 **Food aid, paid by taxes.** The poorest get food, workers and owners pay for it. In real life: welfare. Without it 688 people starve
 per world even in the mild round, and about 1850 more in the first 20 years. The economy itself survives, but starving is no longer rare.
+**These numbers are too high:** the first people have no children who could help them when they are old, see FINDINGS.md, "Who needs food aid".
+Repeat this test once the start is fixed.
 
 **Prices move in small steps.** At most 5% a month, or up to 30% if customers leave empty-handed. In real life: shops do not double
 prices overnight, customers would leave. Without it prices overshoot, unemployment doubles and most hard worlds collapse.

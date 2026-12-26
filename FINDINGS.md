@@ -145,6 +145,21 @@ build too much. They do not:
 This is competition at work, so we change nothing. Real factories also use only about 80% of what they could on average. Possible later:
 workshops sell unused buildings to those that are full.
 
+### Who needs food aid
+
+Three worlds over 120 years, share of all people who get food aid, by decade:
+
+| Years | 0-9 | 10-19 | 20-29 | 30-39 | 40-49 | 50-59 | 60-119 |
+|---|---|---|---|---|---|---|---|
+| Aided | 11% | 15% | 15% | 8% | 3% | 1.3% | about 1% |
+
+- **It comes from the artificial start.** 99% of them are retired, and at first none has grown up children. The first adults are created
+  without parents or children, so nobody helps them when they are old. Later generations have children who do.
+- In the long run about 1% need aid. The state pays about 94% of their food, on average they had it for 12 years so far.
+- It is the same in a single place alone, so harvests, traders and luxuries are not the reason.
+- **Consequence:** tests that start to count in year 20 still contain these people until about year 50. In particular the
+  number of starved without food aid is too high. The first people should get relatives, then this test must be repeated.
+
 ## 5. Let the economy find its own values
 
 Searching for the perfect number is the wrong goal. Real governments do not know it either, they watch and react. Already working like this:
@@ -226,6 +241,7 @@ Start prices 4 times too high cost 1425 lives per world in the first 20 years, 4
 - `worlds 6 100` runs stress tests on whole worlds, `without 6 80` switches off one rule at a time, `withouthard` does so in a hard world.
 - `compare 24 80 "shares"` runs the same worlds with and without one rule and marks differences that are more than chance.
 - `empty 6 20 30` tells where jobs without a worker come from (6 worlds, from year 20, for 30 years).
+- `aid 3 120` shows which families need food aid, how much, for how long and in which decade, also for a single place alone.
 - An error names the seed, month, step and the last events. The same seed always gives the same history, so it can be repeated.
 - `PeopleParams.auditEveryStep` shows in which step money or goods got lost.
 
@@ -283,6 +299,7 @@ whole code base, not just packaging it. Questions to answer then:
 - The GPU is an idea for much later. It wants thousands of sims to decide at the same moment, but ours act one after another, because the
   last bread can only be sold once. It would need different markets, and the game graphics already use the GPU. Compact lists help both.
 - Settling in: let a world run before the game starts. Unemployment is 20 to 30% in the first ten years and about level after that,
-  so 20 to 30 years are probably enough. Either calculated for every new game, or shipped as saved worlds.
+  so 20 to 30 years are enough for that. But the first old people without children need food aid until about year 50.
+  Either calculated for every new game, or shipped as saved worlds.
   The events of these years are the history of the world, which a game can tell.
 - Our experiments, debug tools and old models should be separate from the library.
