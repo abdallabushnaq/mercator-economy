@@ -79,6 +79,8 @@ public final class PeopleParams {
     public double wantedWageDecay     = 0.93;
     /** firms keep money for this many months of wages, the rest goes to the owner */
     public double cashMonths          = 2;
+    /** true: in a year with a bad harvest farms do not sell below what food really costs them */
+    public boolean harvestInPrice     = true;
 
     // factories and banks
     /** false: the businesses of the start exist forever and there are no banks */

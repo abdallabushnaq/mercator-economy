@@ -205,6 +205,7 @@ final class WorldStress {
             without("ships with many sellers", p -> p.manySuppliers = false), //
             without("fast ships (100 days)", p -> p.longestTravel = 100), //
             without("different skills", p -> p.skillSpread = 0), //
+            without("harvest in the price", p -> p.harvestInPrice = false), //
             without("families at the start", p -> p.startFamilies = false), //
             without("all marked for removal", p -> {
                 p.limitedAttention = false;

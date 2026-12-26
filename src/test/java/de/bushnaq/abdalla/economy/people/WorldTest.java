@@ -150,4 +150,22 @@ class WorldTest {
         assertEquals(0.01, c.foodJump(), 1e-9);
         assertEquals(0, c.wageJump(), 1e-9);
     }
+
+    /** once, farms sold below cost after a bad harvest until they had no money for wages, and 611 people starved in this place */
+    @Test
+    void farmsRaiseThePriceAfterABadHarvest() {
+        int[] starved = new int[2], farmers = {Integer.MAX_VALUE, Integer.MAX_VALUE};
+        for (int i = 0; i < 2; i++) {
+            boolean known = i == 1;
+            World   w     = new World(p -> p.harvestInPrice = known, 9);
+            for (int m = 0; m < 48; m++) {
+                starved[i] += w.advanceMonth().get(4).starved();
+                if (m > 24)
+                    farmers[i] = Math.min(farmers[i], w.places.get(4).businesses.stream().filter(b -> b.farm).mapToInt(b -> b.staff.size()).sum());
+            }
+        }
+        // the seed must still show the problem, or this test proves nothing
+        assertTrue(starved[0] > 100 && farmers[0] < 10, starved[0] + " starved, " + farmers[0] + " farmers");
+        assertTrue(starved[1] < 10 && farmers[1] > 40, starved[1] + " starved, " + farmers[1] + " farmers");
+    }
 }

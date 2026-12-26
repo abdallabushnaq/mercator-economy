@@ -57,11 +57,15 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 
 **Food aid, paid by taxes.** The poorest get food, workers and owners pay for it. In real life: welfare. Without it 688 people starve
 per world even in the mild round, and about 1850 more in the first 20 years. The economy itself survives, but starving is no longer rare.
-**These numbers are too high:** the first people have no children who could help them when they are old, see FINDINGS.md, "Who needs food aid".
-The start is fixed now, this test has to be repeated.
+**Repeated with the new start**, where old people have families (24 worlds, years 20 to 80): 831 starve per world without it instead of 1 in the mild
+round, 1,307 instead of 94 in the hard one. So it is needed.
 
 **Prices move in small steps.** At most 5% a month, or up to 30% if customers leave empty-handed. In real life: shops do not double
 prices overnight, customers would leave. Without it prices overshoot, unemployment doubles and most hard worlds collapse.
+
+**A bad harvest raises the price at once.** Farms do not sell below what food really costs them this year. In real life: food gets expensive as
+soon as a bad harvest is known. Without it farms run out of money and stop working during a famine, see FINDINGS.md, "A bad harvest must
+raise the price at once". Tested with 40% of a harvest everywhere: 128 instead of 590 starve per world.
 
 **Wages fall slowly.** A business cuts wages by at most 1% a month, and only after a year with enough workers. In real life: wages
 hardly ever fall. Without it workers can buy less, businesses sell less and cut wages again. Places shrink to 40% of their size.
@@ -161,7 +165,7 @@ years, and counted what the rule was made for: `PeopleMain compare 24 80 "shares
 | New businesses may start small | needed, see section 1 |
 | Building takes time | kept for the game, see section 2 |
 | Different skills | kept for the game, see section 2 |
-| Wealth tax | undecided |
+| Wealth tax | probably not needed |
 | Limited attention of owners | marked for removal |
 | Regular workshops | marked for removal |
 | High bank reserves | marked for removal |
@@ -169,7 +173,24 @@ years, and counted what the rule was made for: `PeopleMain compare 24 80 "shares
 **The last step is a comparison of everything:** the full set of rules against a version without all the rules we decided to remove, over
 300 years. Rules that are harmless to remove one by one may not be harmless together. Until then every rule keeps its switch.
 
-### Undecided: wealth tax
+### First comparison of everything
+
+20 worlds over 300 years, without limited attention, regular workshops and high bank reserves. Made before farms raised the price after a bad
+harvest, so it has to be repeated:
+
+| Per world, years 20 to 300 | Mild, all rules | Mild, without the three | Hard, all rules | Hard, without the three |
+|---|---|---|---|---|
+| Starved | 0 | 1.5 | 161 | **16** |
+| Worlds with a place under 250 people | 0 of 20 | 0 of 20 | 6 of 20 | **0 of 20** |
+| Unemployment | 6.6% | 6.6% | 7.4% | **6.2%** |
+| People at the end | **16,615** | 14,598 | 6,590 | **7,262** |
+| Richest 1% own | 17% | 19% | 19% | 20% |
+| Businesses of the biggest owner in a place | 3.2 | 8.9 | 2.8 | 6.0 |
+| Bank customers lost money, times | 9.0 | **1.8** | 8.0 | **3.4** |
+
+The simpler version is safer in the hard world. Its price: 12% fewer people in the mild world, we do not know why yet, and bigger owners.
+
+### Probably not needed: wealth tax
 
 The tax rises if the richest 1% own more than 30%, or if people starve and revolt. Everybody gets an equal part of it.
 13 worlds over 300 years, years 20 to 300:
@@ -183,8 +204,10 @@ The tax rises if the richest 1% own more than 30%, or if people starve and revol
 
 - It does **not** do what it was made for: the richest own the same without it. Perhaps because it only takes cash, not businesses.
 - In good times it is not needed. Shares spread wealth well enough.
-- In the hard world fewer people starve with it, perhaps because the poor get a part of the money. But 13 worlds are too few to be sure.
-- Before deciding: more hard worlds, with the new start.
+- 13 worlds looked as if fewer people starve with it. **40 hard worlds over 300 years do not confirm that:** more than 10 starved in 15 of 40 worlds
+  with it and in 12 of 40 without. It was chance.
+- The only clear effect: the highest share of the richest in any place is 50% instead of 54%.
+- So it could go too. It is not part of the first comparison of everything, that one keeps the tax.
 
 ### Marked for removal: limited attention of owners
 

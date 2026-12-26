@@ -145,6 +145,27 @@ build too much. They do not:
 This is competition at work, so we change nothing. Real factories also use only about 80% of what they could on average. Possible later:
 workshops sell unused buildings to those that are full.
 
+### A bad harvest must raise the price at once
+
+In 1 of 40 normal worlds 611 of 1,080 people starved in one place (seed 9, place 4, year 3). With half a harvest food costs twice as much to
+produce, but farms sold at the old price until their money was gone. Then nobody worked on the farms, in the middle of a famine.
+
+**Fix:** the harvest of the year is known from the start, and farms do not sell below what food really costs them. This also calls ships in early.
+
+| Starved per world | Before | Price rises at once |
+|---|---|---|
+| Seed 9 | 611 | 0 |
+| Half a harvest in 3 of 6 places (12 worlds) | 1.3 | 0 |
+| 40% of a harvest everywhere (12 worlds) | 590 | 128 |
+| Hard round, 24 worlds over 80 years | 94 | 37 (could be chance) |
+
+In normal times a wage buys about 3% less food and unemployment is 0.2 points higher. What did not work:
+
+- *Raise the price only when customers leave empty-handed:* five months too late.
+- *Charge what the food of the last worker costs:* on crowded land far too much, 23 of 24 hard worlds got a famine. The average of all workers counts.
+- *Dismiss workers instead of raising the price:* 1,601 instead of 590 starved. Both together is also worse than the price alone.
+- *Owners help while customers leave empty-handed:* ends too early, the farms stop a little later.
+
 ### Who needs food aid
 
 Three worlds over 120 years, share of all people who get food aid, by decade:
@@ -268,8 +289,6 @@ Lessons about debugging:
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
 6. **The program stops when a place dies out** ("family is closed"): it cannot handle the last family. Only seen with fast wage cuts in a hard world.
-7. **A famine soon after the start:** in 2 of 96 worlds more than 10 people starve in the first 20 years, 195 in the worst, nearly all in one
-   place. It begins in year 3 to 5. Not yet investigated. Letting the world settle before a game would not undo the deaths.
 
 ## 9. Next steps
 

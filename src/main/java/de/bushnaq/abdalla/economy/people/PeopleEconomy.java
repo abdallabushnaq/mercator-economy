@@ -285,6 +285,10 @@ public final class PeopleEconomy {
             // nobody sells below cost while customers are sent away
             if (b.undelivered > 0.1 * b.lastDemand)
                 b.price = Math.max(b.price, b.wage / marginal);
+            // the harvest is known from the first month of the year, nobody waits until the stores are empty
+            if (b.farm && harvest < 1 && p.harvestInPrice)
+                // all wages must be paid from all food, crowded land makes the last worker more expensive than the average
+                b.price = Math.max(b.price, b.wage * labour / Math.max(1e-9, output(b, labour) * harvest));
             double worth = b.price * marginal;
             b.why = "follows demand";
             if (worth < b.wage) {
