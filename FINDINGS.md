@@ -56,6 +56,32 @@ Things that sounded right but made it worse: notice periods for workers, fast pr
 - We do not tax factories. That would force owners to sell, and governments avoid it.
 - **Corrected:** we first wrote that factories and banks lower unemployment. That is no longer true: without them it is 2.4%, with them 5.8%.
 
+### Shares
+
+Businesses that cannot borrow enough, people who need money and owners with most of their wealth in one business sell shares.
+Families put 5% of their spare money into shares each month if the profit beats the interest. Profits are split by shares,
+and the enterprising family with the most shares runs the business.
+
+| 16 economies, 150 years | Without shares | With shares |
+|---|---|---|
+| Richest 1% own | 33% | 18% |
+| People who need food aid | 2.6% | 0.9% |
+| Starved if there is no food aid, after year 50 | 538 | 175 |
+
+(The 538 is from the version just before shares.)
+
+- The wealth tax falls to about zero by itself, nobody has to sell a factory.
+- 18% is slightly less than in most real countries. Families that put less into shares (2%) lead to 23%.
+- In a separate test, retired households with neither savings nor shares fell from 86% to 36%.
+- About 95% of the money for shares goes to other families, not to businesses. Shares spread wealth, they hardly pay for growth.
+- Nobody has taken over a business by buying the majority yet, but it is possible, also for a player.
+
+### Banks and large loans
+
+Large workshops with large loans could sink a bank. A bank now lends one business at most half of its own funds, and banks
+share larger loans. Without sharing, the economy sometimes had too little credit to rebuild after half of all businesses closed.
+Found by the test that counts purchases, not by the ones that count people.
+
 ### Loyal customers
 
 Loyalty means that it takes more to make a customer leave, not that customers always stay. Each month a family looks at two
@@ -91,31 +117,33 @@ In the worst setup of an earlier version (any number of businesses per family, a
 
 Limit: only cash is taxed. Who owns factories but little cash pays little.
 
-Normal: 100 economies x 500 years, all survive. 11 people starved in 50,000 simulated years. 5.3% unemployment on average,
-but 26% in the worst year (21.5% before loyal customers and adapting parents). The richest 1% own 35%.
+## 6. How stable it is now
 
-Stress tests, 16 economies x 150 years each, all 288 survived:
+Normal: 100 economies x 500 years, all survive. 18 people starved in 50,000 simulated years. 5.0% unemployment on average,
+23% in the worst year. The richest 1% own 18%.
+
+Stress tests, 16 economies x 150 years each, all 304 survived:
 
 | Test | Starved on average |
 |---|---|
-| Start prices 4 times too high | 221, all in the first 50 years |
+| Start prices 4 times too high | 182, all in the first 50 years |
 | Start prices 4 times too low | under 1 |
-| Farms produce 30% less, forever | under 1 (before: all died out) |
-| Land gets crowded 40% faster | under 1 (before: some died out) |
+| Farms produce 30% less, forever | under 1 (before parents adapted: all died out) |
+| Land gets crowded 40% faster | under 1 (before parents adapted: some died out) |
 | Half of all jobs and stocks lost | under 1 |
-| Half of all businesses closed | under 1, but up to 47% unemployment in the worst year |
+| Half of all businesses closed | under 1, but up to 46% unemployment in the worst year |
 | No loans for a year | under 1 |
-| Half a harvest for a year | 13, about 0.5% of the people |
-| No food aid | 948 |
+| Half a harvest for a year | 8, at most 18 |
+| No food aid | 556 |
 
 **It is alive** (same tests):
 
-- 1.9 purchases per person and month, 1.0 if families do not split their money between several workshops.
+- 2.0 purchases per person and month, 1.0 if families do not split their money between several workshops.
 - All money changes hands for goods about once a year.
-- 0.33 new jobs per person and year. This was 0.7 before customers were loyal: people now keep their jobs twice as long.
-- Bank customers lost money about 1.4 times in 100 years, mostly in the first 50.
+- 0.31 new jobs per person and year. This was 0.7 before customers were loyal: people now keep their jobs twice as long.
+- Bank customers lost money about once in 100 years.
 
-72 settings, each 30% lower and 40% higher (4 economies x 150 years each): 142 of 144 changes survive. The two others:
+77 settings, each 30% lower and 40% higher (4 economies x 150 years each): 152 of 154 changes survive. The two others:
 
 - Parents accept less than what children cost today. Families then have too few children and the population slowly dies out.
 - Nonsense input: jobless people who ask for more pay every month.
@@ -142,14 +170,17 @@ Lessons about debugging:
 
 1. **Hunger around year 8 to 10**, in all 16 economies we checked, for one or two months. The first building boom draws workers away from farms.
    It comes from the artificial start and was not seen again up to year 100.
-2. **Few competitors in hard times.** If farms produce 30% less, only about 30 businesses are left and there is a little hunger again.
+2. **Few competitors in hard times.** If farms produce 30% less, only about 30 businesses are left and there is a little hunger.
+   After half of all businesses close, the quietest year has only about 60% of the usual purchases.
 3. **One fixed limit for parents**, see section 5. More people now live close to it, so a failed harvest hurts more.
-4. **Nobody saves for old age**, so old people depend on food aid.
+4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
 
 ## 9. Next steps
 
-1. Shares, so that a big workshop can belong to many families.
-2. Real luxuries and machines.
-3. Several planets with traders, then nations, weapons and war.
+1. Real luxuries and machines.
+2. Several places with different harvests, and traders who buy food where it is cheap and sell it where it is scarce.
+   This should soften a failed harvest, the one shock that still starves people, without a rule that helps from outside.
+   Test: the same failed harvest in one place, with and without traders.
+3. Nations, weapons and war.
 4. The player.

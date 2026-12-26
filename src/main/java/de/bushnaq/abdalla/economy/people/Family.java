@@ -3,12 +3,16 @@ package de.bushnaq.abdalla.economy.people;
 import de.bushnaq.abdalla.economy.Account;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /** People who share money and food. The goods in its account are the food at home. */
 final class Family {
     final Account        account;
     final List<Business> businesses = new ArrayList<>();
+    /** businesses run by others of which it holds shares */
+    final Set<Business>  holdings   = new LinkedHashSet<>();
     /** where it usually buys food, null if it has none */
     Business             farm;
     /** regular workshops */

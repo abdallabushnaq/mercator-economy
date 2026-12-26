@@ -106,6 +106,8 @@ public final class PeopleParams {
     public double  bankFunds             = 100;
     /** own funds a bank needs for every loan */
     public double  bankFundsShare        = 0.1;
+    /** a bank lends one business at most this share of its own funds */
+    public double  largestLoan           = 0.5;
     /** yearly interest if banks have plenty of money to lend, and what is added when they reach their limit */
     public double  lowestInterest        = 0.03;
     public double  scarcityInterest      = 0.09;
@@ -120,6 +122,17 @@ public final class PeopleParams {
     public int     loanMonths            = 120;
     /** banks lend only this share of what a business is worth */
     public double  maxLoanShare          = 0.7;
+
+    // shares
+    /** true: businesses can sell shares */
+    public boolean shares                = true;
+    /** workers a business needs before strangers buy its shares */
+    public double  publicFrom            = 10;
+    /** an owner with most of the wealth in one business sells this part of it every month, but keeps the smallest stake */
+    public double  spreadRisk            = 0.02;
+    public double  smallestStake         = 0.34;
+    /** share of the money above the reserve that a family puts into shares each month */
+    public double  shareSaving           = 0.05;
 
     // state
     public boolean foodAid            = true;

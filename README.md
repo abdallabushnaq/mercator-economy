@@ -16,6 +16,8 @@ The current model. 1000 to 3000 people live in families, work, eat, marry, have 
 - Hungry people take any work on a farm, and farm workers get their food first.
 - Prices follow stock and customers who left empty-handed. Profitable businesses grow, which pushes prices down again.
 - Enterprising families save, then buy or build a business with at least 30% own money. Buildings are made of comforts and wear out.
+- Businesses can sell shares. Profits are split by shares, and the enterprising family with the most shares runs the business.
+- Banks share large loans, and none lends one business more than half of its own funds.
 - Banks create money by lending and remove it when loans are paid back. Their own funds and reserves limit them.
 - Who cannot pay wages or loans goes bankrupt. The business is auctioned or closed, and banks carry the loss.
 - The state pays food aid from taxes, and changes the wealth tax when the richest own too much or too little.

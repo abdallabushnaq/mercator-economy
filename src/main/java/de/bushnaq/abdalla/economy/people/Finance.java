@@ -24,7 +24,9 @@ final class Finance {
     private double              forSavers;
 
     // counted during one month
-    int bankruptcies, built, closed, rescues, sold;
+    int bankruptcies, built, closed, rescues, sold, takeovers;
+    /** money for shares, and the part of it that went to businesses */
+    double sharesSold, raised;
 
     Finance(PeopleEconomy economy) {
         e = economy;
@@ -38,7 +40,8 @@ final class Finance {
     }
 
     void startMonth() {
-        bankruptcies = built = closed = rescues = sold = 0;
+        bankruptcies = built = closed = rescues = sold = takeovers = 0;
+        sharesSold   = raised = 0;
         double sum = 0, n = 0;
         for (Business b : e.businesses)
             if (!b.farm) {
@@ -101,8 +104,10 @@ final class Finance {
             jobs = Math.min(jobs, p.landPerFarm - b.buildings);
         long   cost = Math.round(jobs * p.buildingCost * material * UNIT);
         long   own  = Math.max(0, b.account.money() - Math.round(b.wage * b.labour() * UNIT));
-        if (own < cost)
+        if (own < cost) {
             borrow(b, Math.min(cost - own, credit(b, value(b) + cost / UNIT)));
+            b.wantsMoney = Math.max(0, cost - Math.max(0, b.account.money() - Math.round(b.wage * b.labour() * UNIT)));
+        }
         if (own + 1 >= cost || b.account.money() - Math.round(b.wage * b.labour() * UNIT) >= cost * 0.9)
             b.ordered += jobs;
     }
@@ -119,22 +124,46 @@ final class Finance {
         return loan * (1.0 / p.loanMonths + interest / 12);
     }
 
-    /** @return false if no bank lends this much */
+    /** what this bank can still lend to the business */
+    private long room(Bank bank, Business b) {
+        double all = bank.account.money() / p.bankFundsShare - bank.lent();
+        double one = p.largestLoan * bank.account.money() - bank.lentTo(b);
+        return (long) Math.max(0, Math.min(all, one));
+    }
+
+    /** one bank lends everything if it can, otherwise several share the loan. @return false if they cannot lend this much */
     boolean borrow(Business b, long amount) {
         if (!lending || amount < UNIT / 100 || e.ledger.credit() + amount > mostLoans())
             return false;
-        int first = e.random.nextInt(banks.size());
+        int  first = e.random.nextInt(banks.size());
+        long all   = 0;
         for (int i = 0; i < banks.size(); i++) {
             Bank bank = banks.get((first + i) % banks.size());
-            if ((bank.lent() + amount) * p.bankFundsShare > bank.account.money())
-                continue;
-            Loan loan = new Loan(bank, amount, p.loanMonths);
-            e.ledger.lend(b.account, amount);
-            bank.loans.add(loan);
-            b.loans.add(loan);
-            return true;
+            long room = room(bank, b);
+            if (room >= amount) {
+                lend(bank, b, amount);
+                return true;
+            }
+            all += room;
         }
-        return false;
+        if (all < amount)
+            return false;
+        long left = amount;
+        for (int i = 0; i < banks.size(); i++) {
+            Bank bank = banks.get((first + i) % banks.size());
+            long part = Math.min(left, room(bank, b));
+            if (part > 0)
+                lend(bank, b, part);
+            left -= part;
+        }
+        return true;
+    }
+
+    private void lend(Bank bank, Business b, long amount) {
+        Loan loan = new Loan(bank, amount, p.loanMonths);
+        e.ledger.lend(b.account, amount);
+        bank.loans.add(loan);
+        b.loans.add(loan);
     }
 
     /** money that must stay in the business */
@@ -168,7 +197,8 @@ final class Finance {
             if (b.late > 0 && b.profit > 0) {
                 // an owner who believes in the business helps out
                 long help = Math.clamp(Math.round(3 * payment(b.debt() / UNIT) * UNIT), 0, Math.max(0, e.free(b.owner)));
-                e.ledger.pay(b.owner.account, b.account, help);
+                e.ownerHelps(b, help);
+                b.wantsMoney = Math.max(b.wantsMoney, Math.round(3 * payment(b.debt() / UNIT) * UNIT) - help);
             }
             if (b.late >= 6)
                 bankrupt(b);
@@ -200,7 +230,8 @@ final class Finance {
         }
         e.ledger.pay(best.account, b.account, bid);
         settle(b);
-        e.ledger.pay(b.account, b.owner.account, b.account.money());
+        e.payHolders(b, b.account.money(), false);
+        b.cancelShares();
         e.setOwner(b, best);
         e.journal.add("%s is auctioned for %.0f", b.name(), bid / UNIT);
         e.ledger.pay(best.account, b.account, Math.clamp(Math.round(b.wage * b.labour() * UNIT), 0, Math.max(0, e.free(best))));
@@ -224,7 +255,8 @@ final class Finance {
         }
         e.ledger.consume(b.account, b.account.goods());
         settle(b);
-        e.ledger.pay(b.account, b.owner.account, b.account.money());
+        e.payHolders(b, b.account.money(), false);
+        b.cancelShares();
         b.owner.businesses.remove(b);
         e.businesses.remove(b);
         b.closed = true;
@@ -371,6 +403,124 @@ final class Finance {
         }
     }
 
+    /** new shares for this money at the current price */
+    long sharesFor(Business b, long money) {
+        double worth = Math.max(equity(b), money / UNIT / 4);
+        return Math.max(1, Math.round(money / UNIT / worth * b.shares));
+    }
+
+    /** shares for sale, new ones if there is no seller */
+    private static final class Offer {
+        final Business business;
+        /** money the seller wants */
+        double         left;
+        final Family   seller;
+
+        Offer(Business business, Family seller, double left) {
+            this.business = business;
+            this.seller   = seller;
+            this.left     = left;
+        }
+    }
+
+    /** families with savings buy shares from businesses that need money, from people who need money and from owners who do not want all eggs in one basket */
+    void tradeShares() {
+        List<Offer> offers = new ArrayList<>();
+        for (Business b : e.businesses) {
+            double equity = equity(b);
+            boolean sound = b.profit > 0 && equity > 0 && (b.staff.size() >= p.publicFrom || !b.holders.isEmpty());
+            if (sound) {
+                if (b.wantsMoney > 0)
+                    offers.add(new Offer(b, null, Math.min(b.wantsMoney / UNIT, equity / 4)));
+                double stake = b.stake(b.owner);
+                double most  = equity * (stake - p.smallestStake);
+                if (most > 0 && equity * stake > e.wealth(b.owner) / 2)
+                    offers.add(new Offer(b, b.owner, Math.min(most, p.spreadRisk * equity)));
+                for (Family f : b.holders.keySet())
+                    if (e.free(f) < 0)
+                        offers.add(new Offer(b, f, Math.min(equity * b.stake(f), -e.free(f) / UNIT)));
+            }
+            b.wantsMoney = 0;
+        }
+        List<Family> buyers = new ArrayList<>(e.families);
+        java.util.Collections.shuffle(buyers, e.random);
+        for (Family f : buyers) {
+            if (offers.isEmpty())
+                break;
+            // who still saves for a business of its own does not buy shares
+            double free = e.free(f) / UNIT;
+            if (f.enterprising() && f.businesses.isEmpty())
+                free -= savingGoal();
+            double budget = p.shareSaving * free;
+            if (budget < 0.1)
+                continue;
+            Offer best = null;
+            for (int i = 0; i < 3; i++) {
+                Offer o = offers.get(e.random.nextInt(offers.size()));
+                if (o.seller != f && (best == null || shareYield(o) > shareYield(best)))
+                    best = o;
+            }
+            if (best == null || shareYield(best) < interest)
+                continue;
+            buyShares(f, best, Math.min(budget, best.left));
+            if (best.left < 0.1)
+                offers.remove(best);
+        }
+        for (Business b : e.businesses)
+            changeControl(b);
+    }
+
+    /** yearly profit for the price of a share */
+    private double shareYield(Offer o) {
+        return 12 * o.business.profit / Math.max(1e-6, equity(o.business));
+    }
+
+    private void buyShares(Family f, Offer o, double price) {
+        Business b     = o.business;
+        long     money = Math.round(price * UNIT);
+        if (o.seller == null) {
+            b.issue(f, sharesFor(b, money));
+            e.ledger.pay(f.account, b.account, money);
+            raised += price;
+        } else {
+            long n = Math.min(b.sharesOf(o.seller), (long) (price / equity(b) * b.shares));
+            b.give(o.seller, f, n);
+            e.ledger.pay(f.account, o.seller.account, money);
+        }
+        sharesSold += price;
+        o.left -= price;
+    }
+
+    /** the enterprising family with the most shares runs the business */
+    void changeControl(Business b) {
+        Family old = b.owner, best = old;
+        for (Family f : b.holders.keySet())
+            if (f.enterprising() && b.sharesOf(f) > b.sharesOf(best))
+                best = f;
+        if (best == old)
+            return;
+        long n = b.sharesOf(old);
+        e.setOwner(b, best);
+        b.give(best, old, n);
+        takeovers++;
+        e.journal.add("%s is taken over by its largest shareholder", b.name());
+    }
+
+    /** every share exists once, and both sides know about it */
+    void auditShares() {
+        for (Business b : e.businesses) {
+            if (b.sharesOf(b.owner) < 0 || b.holders.containsKey(b.owner) || !b.owner.businesses.contains(b))
+                throw new IllegalStateException(b.name() + " has wrong shares of the owner");
+            for (Family f : b.holders.keySet())
+                if (!f.holdings.contains(b) || !e.families.contains(f))
+                    throw new IllegalStateException(b.name() + " has a shareholder who does not exist or does not know it");
+        }
+        for (Family f : e.families)
+            for (Business b : f.holdings)
+                if (b.closed || !b.holders.containsKey(f))
+                    throw new IllegalStateException("a family has shares of " + b.name() + " that do not exist");
+    }
+
     /** who already runs businesses has less time for another one */
     private double attention(Family f) {
         double n = p.limitedAttention ? f.businesses.size() : 0;
@@ -384,10 +534,12 @@ final class Finance {
     private boolean buyBusiness(Family f, Business b) {
         if (f == b.owner)
             return false;
-        long price = Math.round(equity(b) * UNIT);
+        // only the shares of the owner change hands, the others keep theirs
+        long price = Math.round(equity(b) * b.stake(b.owner) * UNIT);
         long own   = Math.min(price, e.free(f) * 8 / 10);
         long loan  = price - own;
-        if (loan > credit(b, value(b)) || loan > 0 && !borrow(b, loan))
+        // a loan would also burden the other shareholders
+        if (loan > 0 && !b.holders.isEmpty() || loan > credit(b, value(b)) || loan > 0 && !borrow(b, loan))
             return false;
         // the loan stays with the business that was bought
         e.ledger.pay(b.account, b.owner.account, loan);

@@ -3,10 +3,13 @@ package de.bushnaq.abdalla.economy.people;
 import de.bushnaq.abdalla.economy.Account;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /** A farm or a workshop, owned by a family. The goods in its account are its stock. */
 final class Business {
+    private static final long MOST_SHARES = 1_000_000_000_000L;
     final Account      account;
     /** jobs the buildings have room for */
     double             buildings;
@@ -37,7 +40,13 @@ final class Business {
     double             missed;
     double             undelivered;
     int                monthsWithoutVacancy;
+    /** the family that runs it, all shares that nobody else holds belong to it */
     Family             owner;
+    /** shares of other families */
+    final Map<Family, Long> holders = new LinkedHashMap<>();
+    long               shares = 1_000_000;
+    /** money it could not borrow for new buildings or late loans */
+    long               wantsMoney;
     double             price;
     final List<Person> staff = new ArrayList<>();
     /** in average workers */
@@ -61,6 +70,68 @@ final class Business {
         for (Bank.Loan l : loans)
             sum += l.open;
         return sum;
+    }
+
+    /** shares of the family, also if it is the owner */
+    long sharesOf(Family f) {
+        if (f != owner)
+            return holders.getOrDefault(f, 0L);
+        long sum = shares;
+        for (long n : holders.values())
+            sum -= n;
+        return sum;
+    }
+
+    /** part of the business that belongs to the family */
+    double stake(Family f) {
+        return (double) sharesOf(f) / shares;
+    }
+
+    /** moves shares, a new owner of all shares of the old one is set by {@link PeopleEconomy#setOwner} */
+    void give(Family from, Family to, long n) {
+        if (n < 0 || n > sharesOf(from))
+            throw new IllegalStateException(name() + ": " + n + " shares wanted, there are " + sharesOf(from));
+        if (from != owner)
+            take(from, n);
+        if (to != owner)
+            add(to, n);
+    }
+
+    /** new shares, the part of everybody else shrinks */
+    void issue(Family to, long n) {
+        shares += n;
+        if (to != owner)
+            add(to, n);
+        // rescues of worthless businesses create huge numbers of shares, then a million old ones become one new one
+        if (shares > MOST_SHARES) {
+            for (Family f : List.copyOf(holders.keySet()))
+                take(f, holders.get(f) - holders.get(f) / 1_000_000);
+            shares /= 1_000_000;
+        }
+    }
+
+    private void add(Family f, long n) {
+        if (n > 0) {
+            holders.merge(f, n, Long::sum);
+            f.holdings.add(this);
+        }
+    }
+
+    private void take(Family f, long n) {
+        long left = holders.getOrDefault(f, 0L) - n;
+        if (left > 0)
+            holders.put(f, left);
+        else {
+            holders.remove(f);
+            f.holdings.remove(this);
+        }
+    }
+
+    /** the shares of all others become worthless */
+    void cancelShares() {
+        for (Family f : holders.keySet())
+            f.holdings.remove(this);
+        holders.clear();
     }
 
     String name() {

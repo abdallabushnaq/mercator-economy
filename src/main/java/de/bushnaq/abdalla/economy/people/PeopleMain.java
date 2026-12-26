@@ -46,6 +46,7 @@ public final class PeopleMain {
             new Experiment("parents never adapt", p -> p.adaptingParents = false), //
             new Experiment("no variety, loyalty", p -> p.variety = p.regularFarms = false), //
             new Experiment("no regular workshop", p -> p.regularWorkshops = 0), //
+            new Experiment("no shares", p -> p.shares = false), //
             new Experiment("no government", p -> p.government = false), //
             new Experiment("tycoons, government", p -> p.limitedAttention = false), //
             new Experiment("tycoons, no governm.", p -> p.limitedAttention = p.government = false), //

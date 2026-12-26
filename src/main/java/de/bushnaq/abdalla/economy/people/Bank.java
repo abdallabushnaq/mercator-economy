@@ -22,6 +22,14 @@ final class Bank {
         return sum;
     }
 
+    long lentTo(Business b) {
+        long sum = 0;
+        for (Loan l : b.loans)
+            if (l.bank == this)
+                sum += l.open;
+        return sum;
+    }
+
     /** a loan to a business, paid back in equal parts */
     static final class Loan {
         final Bank bank;
