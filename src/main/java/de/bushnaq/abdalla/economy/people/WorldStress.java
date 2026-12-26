@@ -15,7 +15,7 @@ final class WorldStress {
     }
 
     /** people of the smallest place, sums and averages of all places; "after" are the ten years after the disaster */
-    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners) {}
+    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners, double richestAtEnd, Owners ownersAtEnd, Farms farms) {}
 
     /** comforts, prices in monthly wages: average, highest in any place, typical change in a month, and the share of jobs in workshops without a worker */
     record Prices(double average, double highest, double jump, double emptyJobs) {}
@@ -37,6 +37,44 @@ final class WorldStress {
 
         Owners plus(Owners o, double part) {
             return new Owners(most + o.most * part, largest + o.largest * part, families + o.families * part);
+        }
+    }
+
+    /** averages of all places: number of farms, fewest in any place at any time, new farms per place and 10 years, yearly profit of one more job, months of food that a wage buys */
+    record Farms(double number, double fewest, double founded, double yield, double foodPerWage) {}
+
+    /** collects what happens to farms month by month */
+    static final class FarmWatch {
+        /** newest business of every place that was already counted */
+        private final int[] newest;
+        private double      number, fewest = Double.MAX_VALUE, founded, yield, food;
+        private int         n;
+
+        FarmWatch(int places) {
+            newest = new int[places];
+            java.util.Arrays.fill(newest, -1);
+        }
+
+        void add(PeopleEconomy e) {
+            int    farms = 0, last = newest[e.place];
+            double sum   = 0;
+            for (Business b : e.businesses) {
+                newest[e.place] = Math.max(newest[e.place], b.id);
+                if (!b.farm)
+                    continue;
+                farms++;
+                sum += e.finance == null ? 0 : e.finance.returnOn(b);
+                founded += last >= 0 && b.id > last ? 1 : 0;
+            }
+            n++;
+            number += farms;
+            fewest = Math.min(fewest, farms);
+            yield += sum / Math.max(1, farms);
+            food += e.averageWage() / Math.max(1e-9, e.foodPrice);
+        }
+
+        Farms result() {
+            return new Farms(number / Math.max(1, n), fewest, founded * 120 / Math.max(1, n), yield / Math.max(1, n), food / Math.max(1, n));
         }
     }
 
@@ -147,13 +185,20 @@ final class WorldStress {
             new Measure("unemployment %", r -> 100 * r.unemployment), //
             new Measure("worst year %", r -> 100 * r.worstYear), //
             new Measure("richest 1% own %", r -> 100 * r.richest), //
+            new Measure("  in the last 50 years %", r -> 100 * r.richestAtEnd), //
             new Measure("ships", Run::ships), //
             new Measure("purchases, quietest year", Run::quietest), //
             new Measure("bank customers lost money", Run::bankFailures), //
             new Measure("bankrupt businesses", Run::bankruptcies), //
             new Measure("businesses, biggest owner", r -> r.owners.most), //
+            new Measure("  in the last 50 years", r -> r.ownersAtEnd.most), //
             new Measure("  works for biggest, %", r -> 100 * r.owners.largest), //
             new Measure("  families that own one, %", r -> 100 * r.owners.families), //
+            new Measure("farms", r -> r.farms.number), //
+            new Measure("  fewest in one place", r -> r.farms.fewest), //
+            new Measure("  founded in 10 years", r -> r.farms.founded), //
+            new Measure("  profit of a new job, %/year", r -> 100 * r.farms.yield), //
+            new Measure("  a wage buys food, months", r -> r.farms.foodPerWage), //
             new Measure("comforts: price in wages", r -> r.comforts.average), //
             new Measure("  highest price", r -> r.comforts.highest), //
             new Measure("  change per month %", r -> 100 * r.comforts.jump), //
@@ -196,7 +241,10 @@ final class WorldStress {
         double unemployment = 0, worst = 0, year = 0, richest = 0, ships = 0, fewest = Double.MAX_VALUE, bought = 0, quietest = Double.MAX_VALUE;
         int    n            = 0, failures = 0, bankrupt = 0;
         PriceWatch early = new PriceWatch(w.places.size()), later = new PriceWatch(w.places.size());
-        Owners owners = new Owners(0, 0, 0);
+        FarmWatch farms = new FarmWatch(w.places.size());
+        Owners owners = new Owners(0, 0, 0), atEnd = owners;
+        double richestAtEnd = 0;
+        int    last = Math.min(600, years * 12 - 240);
         for (int m = 0; m < years * 12; m++) {
             List<PeopleStats> stats = w.advanceMonth();
             // after the harvest of the new year is known
@@ -214,8 +262,14 @@ final class WorldStress {
                 continue;
             }
             n++;
+            w.places.forEach(farms::add);
             for (PeopleEconomy e : w.places)
                 owners = owners.plus(Owners.of(e), 1.0 / w.places.size() / Math.max(1, years * 12 - 240));
+            if (m >= years * 12 - last) {
+                for (PeopleEconomy e : w.places)
+                    atEnd = atEnd.plus(Owners.of(e), 1.0 / w.places.size() / last);
+                richestAtEnd += stats.stream().mapToDouble(PeopleStats::richest).average().orElse(0) / last;
+            }
             failures += stats.stream().mapToInt(PeopleStats::bankFailures).sum();
             bankrupt += stats.stream().mapToInt(PeopleStats::bankruptcies).sum();
             starved += dead;
@@ -235,7 +289,7 @@ final class WorldStress {
                 year     = bought = 0;
             }
         }
-        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners);
+        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners, richestAtEnd, atEnd, farms.result());
     }
 
     static void main(int seeds, int years, String only) {

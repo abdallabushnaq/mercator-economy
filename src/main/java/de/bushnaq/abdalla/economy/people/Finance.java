@@ -86,7 +86,7 @@ final class Finance {
     }
 
     /** yearly profit of one more job, compared to what it costs */
-    private double returnOn(Business b) {
+    double returnOn(Business b) {
         double job = p.buildingCost * material;
         double out = b.price * (b.farm ? p.farmOutput : e.marginalOutput(b, Math.max(1, b.labour())));
         return 12 * (0.9 * out - b.wage) / job - 12 * p.wear;

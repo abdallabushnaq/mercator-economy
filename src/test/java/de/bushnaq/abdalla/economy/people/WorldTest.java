@@ -118,4 +118,18 @@ class WorldTest {
         assertEquals(e.families.stream().mapToInt(f -> f.businesses.size()).max().orElseThrow(), o.most());
         assertTrue(o.largest() > 0 && o.largest() < 1 && o.families() > 0 && o.families() < 1);
     }
+
+    @Test
+    void farmWatchCountsNewFarms() {
+        PeopleEconomy         e = new PeopleEconomy(new PeopleParams(), 1);
+        WorldStress.FarmWatch w = new WorldStress.FarmWatch(1);
+        w.add(e);
+        assertEquals(e.p.farms, w.result().number());
+        assertEquals(0, w.result().founded());
+        e.businesses.add(e.newBusiness(true, 0, 0));
+        w.add(e);
+        assertEquals(e.p.farms + 0.5, w.result().number());
+        assertEquals(60, w.result().founded());
+        assertEquals(e.p.farms, w.result().fewest());
+    }
 }
