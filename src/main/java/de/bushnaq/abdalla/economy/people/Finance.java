@@ -219,7 +219,7 @@ final class Finance {
         for (int i = 0; i < 20; i++) {
             Family f     = e.families.get(e.random.nextInt(e.families.size()));
             long   offer = Math.min(top, e.free(f) - Math.round(2 * b.wage * UNIT));
-            if (f != b.owner && f.enterprising() && offer > bid && e.random.nextDouble() < attention(f)) {
+            if (f != b.owner && f.enterprising() && offer > bid) {
                 best = f;
                 bid  = offer;
             }
@@ -392,7 +392,7 @@ final class Finance {
         shopYield     = workshops == 0 ? 1 : shopYield / workshops;
         farmYield = farms == 0 ? 1 : farmYield / farms;
         for (Family f : List.copyOf(e.families)) {
-            if (!f.enterprising() || e.free(f) <= 0 || e.random.nextDouble() > p.investChance * attention(f))
+            if (!f.enterprising() || e.free(f) <= 0 || e.random.nextDouble() > p.investChance)
                 continue;
             if (!offers.isEmpty()) {
                 Business b = offers.get(e.random.nextInt(offers.size()));
@@ -542,12 +542,6 @@ final class Finance {
             for (Business b : f.holdings)
                 if (b.closed || !b.holders.containsKey(f))
                     throw new IllegalStateException("a family has shares of " + b.name() + " that do not exist");
-    }
-
-    /** who already runs businesses has less time for another one */
-    private double attention(Family f) {
-        double n = p.limitedAttention ? f.businesses.size() : 0;
-        return 1 / (1 + n * n);
     }
 
     double jobCost() {

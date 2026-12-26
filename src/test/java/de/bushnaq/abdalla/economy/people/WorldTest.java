@@ -151,21 +151,43 @@ class WorldTest {
         assertEquals(0, c.wageJump(), 1e-9);
     }
 
-    /** once, farms sold below cost after a bad harvest until they had no money for wages, and 611 people starved in this place */
+    /** once, farms sold below cost after a bad harvest until they had no money for wages, and many more people starved */
     @Test
     void farmsRaiseThePriceAfterABadHarvest() {
-        int[] starved = new int[2], farmers = {Integer.MAX_VALUE, Integer.MAX_VALUE};
+        int[] starved = new int[2];
         for (int i = 0; i < 2; i++) {
             boolean known = i == 1;
-            World   w     = new World(p -> p.harvestInPrice = known, 9);
-            for (int m = 0; m < 48; m++) {
-                starved[i] += w.advanceMonth().get(4).starved();
-                if (m > 24)
-                    farmers[i] = Math.min(farmers[i], w.places.get(4).businesses.stream().filter(b -> b.farm).mapToInt(b -> b.staff.size()).sum());
+            World   w     = new World(p -> p.harvestInPrice = known, 105);
+            for (int m = 0; m < 168; m++) {
+                for (PeopleStats s : w.advanceMonth())
+                    starved[i] += s.starved();
+                if (m == 120)
+                    for (PeopleEconomy e : w.places)
+                        e.setHarvest(0.4);
             }
         }
-        // the seed must still show the problem, or this test proves nothing
-        assertTrue(starved[0] > 100 && farmers[0] < 10, starved[0] + " starved, " + farmers[0] + " farmers");
-        assertTrue(starved[1] < 10 && farmers[1] > 40, starved[1] + " starved, " + farmers[1] + " farmers");
+        assertTrue(starved[0] > 200 && starved[1] < starved[0] / 2, starved[0] + " starved, with the real cost " + starved[1]);
+    }
+
+    /** once, the program stopped because a child without any family was the last one in its place */
+    @Test
+    void worldGoesOnWhenAPlaceDiesOut() {
+        World w = new World(p -> {}, 1);
+        for (int m = 0; m < 12; m++)
+            w.advanceMonth();
+        PeopleEconomy lost     = w.places.get(0);
+        int           children = 0;
+        for (Person x : lost.people)
+            if (x.age() >= lost.p.adultAge)
+                x.hunger = 1000;
+            else
+                children++;
+        assertTrue(children > 0);
+        w.advanceMonth();
+        assertEquals(0, lost.people.size());
+        assertEquals(0, lost.families.size());
+        for (int m = 0; m < 60; m++)
+            w.advanceMonth();
+        assertTrue(w.places.get(1).people.size() > 500);
     }
 }

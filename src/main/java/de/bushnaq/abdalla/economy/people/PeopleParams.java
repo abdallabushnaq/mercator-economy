@@ -48,8 +48,8 @@ public final class PeopleParams {
     public double switchSurely        = 0.3;
     /** true: families like variety and split their money for comforts between the workshops they visit */
     public boolean variety            = true;
-    /** number of regular workshops, 0: three random ones every month */
-    public int    regularWorkshops    = 3;
+    /** a family visits this many random workshops every month */
+    public int    workshopVisits      = 3;
     /** how strongly they prefer the cheaper ones, 0 is not at all */
     public double priceSense          = 5;
 
@@ -118,7 +118,7 @@ public final class PeopleParams {
     /** part of the interest that banks pay on to people with savings */
     public double  saversShare           = 0.6;
     /** share of all money that banks must hold as money not created by loans */
-    public double  reserves              = 0.5;
+    public double  reserves              = 0.05;
     /** a workshop is only built if existing ones use this share of their jobs */
     public double  busyShare             = 0.85;
     /** jobs an enterprising family wants to save for, richer families spend like everybody else */
@@ -201,8 +201,6 @@ public final class PeopleParams {
     /** if this share of the people starves within a year, the others revolt */
     public double  revoltShare           = 0.01;
     public double  revoltTaxStep         = 0.03;
-    /** false: one family can run any number of businesses */
-    public boolean limitedAttention      = true;
 
     // start
     public int    startPeople         = 1000;

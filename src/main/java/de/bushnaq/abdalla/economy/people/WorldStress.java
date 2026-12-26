@@ -177,7 +177,6 @@ final class WorldStress {
             }), //
             without("adapting parents", p -> p.adaptingParents = false), //
             without("factories, banks, trade", p -> p.factories = false), //
-            without("bank reserves", p -> p.reserves = 0.05), //
             without("limit for one borrower", p -> p.largestLoan = 1000), //
             without("shared loans", p -> p.sharedLoans = false), //
             without("both rules for large loans", p -> {
@@ -191,15 +190,10 @@ final class WorldStress {
                 p.maxWageCut          = 0.03;
                 p.monthsBeforeWageCut = 1;
             }), //
-            without("limited attention", p -> p.limitedAttention = false), //
-            without("attention and shares", p -> p.limitedAttention = p.shares = false), //
-            without("attention and government", p -> p.limitedAttention = p.government = false), //
             without("shares", p -> p.shares = false), //
             without("reacting government", p -> p.government = false), //
             without("spending on variety", p -> p.variety = false), //
             without("regular farm", p -> p.regularFarms = false), //
-            without("regular workshops", p -> p.regularWorkshops = 0), //
-            without("more than one of them", p -> p.regularWorkshops = 1), //
             without("trade", p -> p.trade = false), //
             without("luxuries", p -> p.luxuries = false), //
             without("ships with many sellers", p -> p.manySuppliers = false), //
@@ -207,11 +201,6 @@ final class WorldStress {
             without("different skills", p -> p.skillSpread = 0), //
             without("harvest in the price", p -> p.harvestInPrice = false), //
             without("families at the start", p -> p.startFamilies = false), //
-            without("all marked for removal", p -> {
-                p.limitedAttention = false;
-                p.regularWorkshops = 0;
-                p.reserves         = 0.05;
-            }), //
             without("families, food aid", p -> p.startFamilies = p.foodAid = false));
 
     private static Experiment without(String rule, Consumer<PeopleParams> setup) {

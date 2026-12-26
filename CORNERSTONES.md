@@ -41,8 +41,8 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 | regular farm | 0 | 8.0% | 5 of 6 | 131 | **10.8%** |
 | only children a family can afford | 0 | 7.3% | 6 of 6 | 147 | 10.1% |
 | parents adapt | 0 | 6.7% | 5 of 6 | 44 | 7.7% |
-| several regular workshops, not one | 0 | 6.3% | 5 of 6 | 215 | 8.3% |
-| regular workshops at all | 1 | 6.1% | 6 of 6 | 3 | 7.6% |
+| several regular workshops, not one (removed since) | 0 | 6.3% | 5 of 6 | 215 | 8.3% |
+| regular workshops at all (removed since) | 1 | 6.1% | 6 of 6 | 3 | 7.6% |
 | shares | 0 | 6.6% | 6 of 6 | 4 | 7.2% |
 | spending on variety | 0 | 6.7% | 6 of 6 | 5 | 7.5% |
 | reacting government | 0 | 6.7% | 6 of 6 | 65 | 7.7% |
@@ -50,7 +50,7 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 | limit for one borrower | 0 | 6.7% | 6 of 6 | 0 | 6.8% |
 | building takes time | 0 | 6.8% | 6 of 6 | 0 | 8.2% |
 | small first businesses | 1 | 6.4% | 6 of 6 | 19 | 7.2% |
-| limited attention of owners | 0 | 6.7% | 6 of 6 | 2 | 7.7% |
+| limited attention of owners (removed since) | 0 | 6.7% | 6 of 6 | 2 | 7.7% |
 | different skills | 1 | 6.9% | 6 of 6 | 10 | 8.3% |
 
 ## 1. Needed: the economy breaks without them
@@ -166,30 +166,34 @@ years, and counted what the rule was made for: `PeopleMain compare 24 80 "shares
 | Building takes time | kept for the game, see section 2 |
 | Different skills | kept for the game, see section 2 |
 | Wealth tax | probably not needed |
-| Limited attention of owners | marked for removal |
-| Regular workshops | marked for removal |
-| High bank reserves | marked for removal |
+| Limited attention of owners | removed |
+| Regular workshops | removed |
+| High bank reserves | removed, 5% instead of 50% |
 
 **The last step is a comparison of everything:** the full set of rules against a version without all the rules we decided to remove, over
-300 years. Rules that are harmless to remove one by one may not be harmless together. Until then every rule keeps its switch.
+300 years. Rules that are harmless to remove one by one may not be harmless together.
 
-### First comparison of everything
+### Comparison of everything: three rules removed
 
-20 worlds over 300 years, without limited attention, regular workshops and high bank reserves. Made before farms raised the price after a bad
-harvest, so it has to be repeated:
+20 worlds over 300 years, with all rules and without limited attention, regular workshops and high bank reserves:
 
 | Per world, years 20 to 300 | Mild, all rules | Mild, without the three | Hard, all rules | Hard, without the three |
 |---|---|---|---|---|
-| Starved | 0 | 1.5 | 161 | **16** |
-| Worlds with a place under 250 people | 0 of 20 | 0 of 20 | 6 of 20 | **0 of 20** |
-| Unemployment | 6.6% | 6.6% | 7.4% | **6.2%** |
-| People at the end | **16,615** | 14,598 | 6,590 | **7,262** |
+| Starved | 0.6 | 0 | 73 | 82 |
+| Worlds where more than 10 people starved | 0 of 20 | 0 of 20 | 7 of 20 | 4 of 20 |
+| Unemployment | 6.6% | 6.6% | 7.6% | **6.3%** |
+| People at the end | **16,494** | 15,004 | 7,090 | 7,126 |
 | Richest 1% own | 17% | 19% | 19% | 20% |
-| Businesses of the biggest owner in a place | 3.2 | 8.9 | 2.8 | 6.0 |
-| Bank customers lost money, times | 9.0 | **1.8** | 8.0 | **3.4** |
+| Businesses of the biggest owner in a place | 3.2 | 8.8 | 2.8 | 6.0 |
+| Bankrupt businesses | 2,568 | **973** | 913 | **712** |
+| Bank customers lost money, times | 10.8 | **1.4** | 6.9 | **2.9** |
 
-The simpler version is safer in the hard world. Its price: 12% fewer people in the mild world, and bigger owners. The people are
-missing because of regular workshops, see FINDINGS.md, "More workshops make food dearer".
+- The simpler version is as safe as the old one, so the three rules left the code.
+- An earlier run, before farms raised the price after a bad harvest, had 161 and 16 starved in the hard world. That was mostly chance: a few
+  big famines decide the average.
+- 9% fewer people live in the mild world, because of regular workshops, see FINDINGS.md, "More workshops make food dearer".
+- **Warning:** if wages fall fast (`maxWageCut` 3% without waiting), about 2,100 to 2,600 starve per world in 75 years without the three rules
+  and 1,100 with them (12 worlds). Slow wage cuts protect us from that. Look at this again when a player or a government can push wages down.
 
 ### Probably not needed: wealth tax
 
@@ -210,7 +214,7 @@ The tax rises if the richest 1% own more than 30%, or if people starve and revol
 - The only clear effect: the highest share of the richest in any place is 50% instead of 54%.
 - So it could go too. It is not part of the first comparison of everything, that one keeps the tax.
 
-### Marked for removal: limited attention of owners
+### Removed: limited attention of owners
 
 The more businesses a family runs, the less often it looks for another one. We added it because few families owned everything.
 24 worlds, years 20 to 80, mild round:
@@ -230,9 +234,8 @@ The more businesses a family runs, the less often it looks for another one. We a
 
 **Over 300 years** (13 worlds) wealth does not pile up without it: the richest 1% own 20% on average and still 20% in the last 50 years, in
 the hard round 21% and 18%. The biggest owner grows slowly, from 6.2 businesses on average to 6.8 in the last 50 years. Nothing became less stable.
-So it is marked for removal, and leaves the code after the comparison of everything.
 
-### Marked for removal: regular workshops
+### Removed: regular workshops
 
 Families have three regular workshops and only leave them for a clearly cheaper one. We added it because it worked well for farms. Without it
 they visit three random workshops every month and still spend more at the cheaper ones. 24 worlds, years 20 to 80:
@@ -251,9 +254,7 @@ they visit three random workshops every month and still spend more at the cheape
 - The price: comforts cost 4 to 10% more, because good workshops do not grow as large.
 - The regular **farm** is different and stays: without it unemployment rises (section 1).
 
-Still open: only tested over 80 years. The comparison of everything covers 300.
-
-### Marked for removal: high bank reserves
+### Removed: high bank reserves
 
 Banks must hold half of all money as money that was not created by loans. We added it because loans once grew to 13 times the original
 money. 24 worlds, years 20 to 80, compared with a reserve of only 5%:
@@ -269,6 +270,9 @@ money. 24 worlds, years 20 to 80, compared with a reserve of only 5%:
 - Today other limits hold loans back: what a business is worth, what it earns, and the own funds of the banks.
 - Interest hardly ever rises above its lowest value, so "interest rises when loans get scarce" (section 3) does little today either.
 - A player who borrows a lot could change this. Then we have to look again.
+- **The main limit is now the same as in real life:** a bank lends at most 10 times its own money, and one business gets at most half of the
+  bank's own money (5% of all it may lend). Real banks are stricter with one borrower, usually a quarter. Banks share larger loans.
+- The remaining 5% reserve is only a safety net, at 19 times the original money.
 
 ## Rules for new rules
 

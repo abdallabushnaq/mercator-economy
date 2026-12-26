@@ -45,11 +45,8 @@ public final class PeopleMain {
             new Experiment("crowded land +40%", p -> p.crowding *= 1.4), //
             new Experiment("parents never adapt", p -> p.adaptingParents = false), //
             new Experiment("no variety, loyalty", p -> p.variety = p.regularFarms = false), //
-            new Experiment("no regular workshop", p -> p.regularWorkshops = 0), //
             new Experiment("no shares", p -> p.shares = false), //
             new Experiment("no government", p -> p.government = false), //
-            new Experiment("tycoons, government", p -> p.limitedAttention = false), //
-            new Experiment("tycoons, no governm.", p -> p.limitedAttention = p.government = false), //
             new Experiment("half businesses gone", p -> {}, e -> e.crash(0.5), e -> {}), //
             new Experiment("no loans for 1 year", p -> {}, e -> e.setLending(false), e -> e.setLending(true)), //
             new Experiment("half harvest, 1 year", p -> {}, e -> e.setHarvest(0.5), e -> e.setHarvest(1)));

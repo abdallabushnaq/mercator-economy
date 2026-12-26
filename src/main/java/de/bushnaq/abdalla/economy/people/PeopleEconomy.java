@@ -705,41 +705,14 @@ public final class PeopleEconomy {
         return random.nextDouble() < (1 - other.price / regular.price - p.switchGain) / (p.switchSurely - p.switchGain);
     }
 
-    /** looks at two other workshops and maybe replaces the worst regular one */
-    private void chooseWorkshops(Family f, List<Business> workshops, int n) {
-        f.workshops.removeIf(b -> b.closed);
-        for (int i = 0; f.workshops.size() < n && i < 50; i++) {
-            Business b = workshops.get(random.nextInt(workshops.size()));
-            if (!f.workshops.contains(b))
-                f.workshops.add(b);
-        }
-        Business worst = null, other = null;
-        for (Business b : f.workshops)
-            if (worst == null || worst.account.goods() > 0 && (b.account.goods() == 0 || b.price > worst.price))
-                worst = b;
-        for (int i = 0; i < 2; i++) {
-            Business b = workshops.get(random.nextInt(workshops.size()));
-            if (b.account.goods() > 0 && !f.workshops.contains(b) && (other == null || b.price < other.price))
-                other = b;
-        }
-        if (other != null && leaves(worst, other))
-            f.workshops.set(f.workshops.indexOf(worst), other);
-    }
-
     /** a bit from each of a few workshops, more from the cheaper ones; what one cannot deliver is bought from the others */
     private long buyVariety(Family f, List<Business> workshops, long budget) {
-        int n = Math.min(p.regularWorkshops > 0 ? p.regularWorkshops : 3, workshops.size());
+        int n = Math.min(p.workshopVisits, workshops.size());
         if (n == 0)
             return 0;
-        List<Business> visited;
-        if (p.regularWorkshops > 0) {
-            chooseWorkshops(f, workshops, n);
-            visited = new ArrayList<>(f.workshops);
-        } else {
-            for (int i = 0; i < n; i++)
-                Collections.swap(workshops, i, i + random.nextInt(workshops.size() - i));
-            visited = new ArrayList<>(workshops.subList(0, n));
-        }
+        for (int i = 0; i < n; i++)
+            Collections.swap(workshops, i, i + random.nextInt(workshops.size() - i));
+        List<Business> visited = new ArrayList<>(workshops.subList(0, n));
         double         sum     = 0;
         for (Business b : visited)
             sum += Math.pow(b.price, -p.priceSense);
@@ -850,6 +823,8 @@ public final class PeopleEconomy {
 
     private void liveAndDie() {
         for (Person x : List.copyOf(people)) {
+            if (!x.alive)
+                continue;
             x.months++;
             boolean starves = random.nextDouble() < p.starvationRisk * (x.hunger - p.hungerLimit);
             // the risk doubles every 8 years, most people get between 65 and 90
@@ -1009,6 +984,15 @@ public final class PeopleEconomy {
             child.parents.remove(x);
         if (f.members.stream().anyMatch(m -> m.age() >= p.adultAge))
             return;
+        // nobody is left in this place who could feed the children
+        if (families.size() == 1)
+            for (Person orphan : List.copyOf(f.members)) {
+                orphan.alive = false;
+                people.remove(orphan);
+                f.members.remove(orphan);
+                deaths++;
+                starved++;
+            }
         // the last adult died: grown up children inherit, orphans go to a relative or another family
         List<Family> heirs = new ArrayList<>();
         for (Person child : x.children)

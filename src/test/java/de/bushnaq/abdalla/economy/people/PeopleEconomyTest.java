@@ -119,12 +119,6 @@ class PeopleEconomyTest {
     }
 
     @Test
-    void survivesTycoonsBecauseOfTheGovernment() {
-        for (PeopleMain.Run r : run("tycoons, government", 150))
-            assertHealthy(r);
-    }
-
-    @Test
     void firstPeopleHaveFamilies() {
         PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
         int old = 0, withChildren = 0;

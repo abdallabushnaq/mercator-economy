@@ -15,8 +15,6 @@ final class Family {
     final Set<Business>  holdings   = new LinkedHashSet<>();
     /** where it usually buys food, null if it has none */
     Business             farm;
-    /** regular workshops */
-    final List<Business> workshops  = new ArrayList<>();
     /** food for one month, valid if the version is the one of the economy */
     double               need;
     int                  needVersion = -1;

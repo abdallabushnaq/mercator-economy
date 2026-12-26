@@ -40,9 +40,9 @@ A bug in Stuart's model: missing food for one month marks a person for life. Wit
 | Credit bubbles, loans up to 13 times the original money | banks kept all interest and needed no reserves | reserves, interest for savers, loans get expensive when scarce |
 | Workshops far above cost with empty jobs | a builder ordered a year of material in one month, which looked like a shortage | building takes time |
 | No new farms although they earned 50% a year | only full-size farms could be founded | start small and grow |
-| Few families owned everything | one family could run any number of businesses | every further business takes attention |
+| Few families owned everything | one family could run any number of businesses | every further business took attention, removed again later: shares spread wealth much more |
 | Everybody died out when food got expensive | parents used a fixed number to decide what they can afford | parents compare themselves with other families |
-| Few workshops took all customers | families were loyal to one single workshop | several regular workshops, and customers leave if prices are too high |
+| Few workshops took all customers | families were loyal to one single workshop | several workshops, today three random ones every month |
 | A quarter of a unit of money vanished | a bank was inherited by the family that had just died out | fixed; found only because all money is counted every month |
 
 Things that sounded right but made it worse: notice periods for workers, fast price rises whenever stock is low, fast wage rises.
@@ -168,7 +168,7 @@ In normal times a wage buys about 3% less food and unemployment is 0.2 points hi
 
 ### More workshops make food dearer
 
-Without regular workshops fewer people live in a world. The other two rules marked for removal make almost no difference to that.
+Without regular workshops fewer people live in a world. The other two rules that we removed make almost no difference to that.
 8 worlds, average of years 150 to 200, all differences larger than chance unless noted:
 
 | | With regular workshops | Without |
@@ -310,7 +310,6 @@ Lessons about debugging:
 3. **One fixed limit for parents**, see section 5. More people now live close to it, so a failed harvest hurts more.
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
-6. **The program stops when a place dies out** ("family is closed"): it cannot handle the last family. Only seen with fast wage cuts in a hard world.
 
 ## 9. Next steps
 
