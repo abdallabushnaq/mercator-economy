@@ -150,7 +150,6 @@ counted what the rule was made for: bank customers who lose money. Check each on
 
 | Rule | Why we added it | What we see now |
 |---|---|---|
-| Regular workshops | regular customers like for farms | no loyalty works as well as three; loyalty to a single one is worse |
 | Different skills | people are different | no difference in stability, but it makes people richer or poorer |
 | Reacting government, wealth tax | wealth concentrated in few hands | no clear difference: worse in one hard world of six |
 | High bank reserves | credit bubbles | no clear difference: worse in one hard world of six |
@@ -183,6 +182,27 @@ The more businesses a family runs, the less often it looks for another one. We a
 **Over 300 years** (13 worlds) wealth does not pile up without it: the richest 1% own 20% on average and still 20% in the last 50 years, in
 the hard round 21% and 18%. The biggest owner grows slowly, from 6.2 businesses on average to 6.8 in the last 50 years. Nothing became less stable.
 So it is marked for removal, and leaves the code after the comparison of everything.
+
+### Marked for removal: regular workshops
+
+Families have three regular workshops and only leave them for a clearly cheaper one. We added it because it worked well for farms. Without it
+they visit three random workshops every month and still spend more at the cheaper ones. 24 worlds, years 20 to 80:
+
+| | Mild, with | Mild, without | Hard, with | Hard, without |
+|---|---|---|---|---|
+| Unemployment | 6.6% | 6.1% | 7.8% | 7.4% |
+| New jobs per person and year | 0.33 | 0.36 | 0.38 | 0.38 |
+| Bankrupt businesses per world | 475 | 221 | 148 | 97 |
+| Bank customers lost money, times | 1.4 | 0.4 | 1.6 | 0.5 |
+| Richest 1% own | 18% | 17% | 25% | 23% |
+| Price of comforts, in monthly wages | 1.30 | 1.35 | 1.67 | 1.83 |
+
+- It was meant to make jobs steadier. It hardly does: spreading the money over three workshops is enough.
+- Without it new workshops find customers at once, so fewer go bankrupt.
+- The price: comforts cost 4 to 10% more, because good workshops do not grow as large.
+- The regular **farm** is different and stays: without it unemployment rises (section 1).
+
+Still open: only tested over 80 years. The comparison of everything covers 300.
 
 ## Rules for new rules
 

@@ -249,6 +249,8 @@ Lessons about debugging:
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
 6. **The program stops when a place dies out** ("family is closed"): it cannot handle the last family. Only seen with fast wage cuts in a hard world.
+7. **A famine soon after the start:** in 2 of 96 worlds more than 10 people starve in the first 20 years, 195 in the worst, nearly all in one
+   place. It begins in year 3 to 5. Not yet investigated. Letting the world settle before a game would not undo the deaths.
 
 ## 9. Next steps
 

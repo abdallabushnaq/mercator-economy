@@ -15,7 +15,7 @@ final class WorldStress {
     }
 
     /** people of the smallest place, sums and averages of all places; "after" are the ten years after the disaster */
-    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners, double richestAtEnd, Owners ownersAtEnd, Farms farms) {}
+    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners, double richestAtEnd, Owners ownersAtEnd, Farms farms, double newJobs) {}
 
     /** comforts, prices in monthly wages: average, highest in any place, typical change in a month, and the share of jobs in workshops without a worker */
     record Prices(double average, double highest, double jump, double emptyJobs) {}
@@ -184,6 +184,7 @@ final class WorldStress {
             new Measure("people at the end", Run::people), //
             new Measure("unemployment %", r -> 100 * r.unemployment), //
             new Measure("worst year %", r -> 100 * r.worstYear), //
+            new Measure("new jobs/person and year", Run::newJobs), //
             new Measure("richest 1% own %", r -> 100 * r.richest), //
             new Measure("  in the last 50 years %", r -> 100 * r.richestAtEnd), //
             new Measure("ships", Run::ships), //
@@ -242,6 +243,7 @@ final class WorldStress {
         int    n            = 0, failures = 0, bankrupt = 0;
         PriceWatch early = new PriceWatch(w.places.size()), later = new PriceWatch(w.places.size());
         FarmWatch farms = new FarmWatch(w.places.size());
+        double newJobs = 0;
         Owners owners = new Owners(0, 0, 0), atEnd = owners;
         double richestAtEnd = 0;
         int    last = Math.min(600, years * 12 - 240);
@@ -270,6 +272,7 @@ final class WorldStress {
                     atEnd = atEnd.plus(Owners.of(e), 1.0 / w.places.size() / last);
                 richestAtEnd += stats.stream().mapToDouble(PeopleStats::richest).average().orElse(0) / last;
             }
+            newJobs += 12.0 * stats.stream().mapToInt(PeopleStats::hired).sum() / Math.max(1, people);
             failures += stats.stream().mapToInt(PeopleStats::bankFailures).sum();
             bankrupt += stats.stream().mapToInt(PeopleStats::bankruptcies).sum();
             starved += dead;
@@ -289,7 +292,7 @@ final class WorldStress {
                 year     = bought = 0;
             }
         }
-        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners, richestAtEnd, atEnd, farms.result());
+        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners, richestAtEnd, atEnd, farms.result(), newJobs / n);
     }
 
     static void main(int seeds, int years, String only) {
