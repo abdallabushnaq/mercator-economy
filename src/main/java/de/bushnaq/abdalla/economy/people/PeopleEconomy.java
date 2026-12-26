@@ -505,6 +505,8 @@ public final class PeopleEconomy {
             b.expectedSales += 0.2 * (b.demand - b.expectedSales);
             b.undelivered = b.missed;
             b.lastDemand  = b.demand;
+            b.lastShipDemand = b.shipDemand;
+            b.shipDemand  = 0;
             b.missed      = b.demand = 0;
             long extra = b.account.money() - Math.round(p.cashMonths * Math.max(b.targetLabour, 1) * b.wage * UNIT) - (finance == null ? 0 : Math.round(finance.reserved(b) * UNIT));
             if (b.trader != null)

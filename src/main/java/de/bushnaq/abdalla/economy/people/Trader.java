@@ -17,6 +17,8 @@ final class Trader {
     static final int    FOOD = 0, COMFORT = 1, LUXURY = 2;
     /** kind of cargo: food, comforts, or LUXURY + the number of the place that makes it */
     int                 good;
+    /** while loading: money that can still be spent on cargo */
+    double              cashLeft;
     /** what the cargo cost */
     double              paid;
     /** months in which nobody wanted the whole cargo */

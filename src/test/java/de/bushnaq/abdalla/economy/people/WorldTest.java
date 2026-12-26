@@ -1,0 +1,78 @@
+package de.bushnaq.abdalla.economy.people;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.stream.IntStream;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/** six places with ships between them; every month the world also checks that no money got lost on the way */
+class WorldTest {
+    private static final int SEEDS = 4;
+
+    /** averages of years 15 to 40, starved and hungry are sums of all places; a failed harvest starts in year 40 */
+    private record Result(double unemployment, double ships, double profit, double luxuryPrice, int hungry, int starvedInFamine) {}
+
+    private static List<Result> run(Consumer<PeopleParams> setup) {
+        return IntStream.rangeClosed(1, SEEDS).parallel().mapToObj(seed -> {
+            World  w = new World(setup, seed);
+            double unemployment = 0, ships = 0, profit = 0, price = 0;
+            int    hungry = 0, starved = 0, n = 12 * 25;
+            for (int m = 0; m < 12 * 43; m++) {
+                List<PeopleStats> stats = w.advanceMonth();
+                if (m == 12 * 40)
+                    for (int i = 0; i < 6; i += 2)
+                        w.places.get(i).setHarvest(0.5);
+                if (m >= 12 * 40)
+                    starved += stats.stream().mapToInt(PeopleStats::starved).sum();
+                else if (m >= 12 * 15) {
+                    unemployment += stats.stream().mapToDouble(PeopleStats::unemployment).average().orElseThrow() / n;
+                    hungry += stats.stream().mapToInt(PeopleStats::hungry).sum();
+                    ships += (double) w.ships() / n;
+                    for (PeopleEconomy e : w.places) {
+                        MarketWatch luxury = MarketWatch.of(e, Trader.LUXURY);
+                        price += luxury.average() / Math.max(1e-9, luxury.wage()) / 6 / n;
+                        for (Business b : e.businesses)
+                            if (b.trader != null)
+                                profit += b.profit / n;
+                    }
+                }
+            }
+            return new Result(unemployment, ships, profit, price, hungry, starved);
+        }).toList();
+    }
+
+    @Test
+    void tradersLiveOnLuxuriesAndPreventFamine() {
+        for (Result r : run(p -> {})) {
+            assertTrue(r.ships > 10 && r.profit > 0, r.toString());
+            // luxuries must not cost jobs, competition keeps their price near the cost
+            assertTrue(r.unemployment < 0.09, r.toString());
+            assertTrue(r.luxuryPrice < 1.6, r.toString());
+            assertTrue(r.hungry < 100, r.toString());
+            // half of all places lose half of their harvest
+            assertTrue(r.starvedInFamine <= 5, r.toString());
+        }
+    }
+
+    /** the test above is only worth something if people do starve without ships */
+    @Test
+    void peopleStarveWithoutTraders() {
+        assertTrue(run(p -> p.trade = false).stream().mapToInt(Result::starvedInFamine).sum() > 10);
+    }
+
+    @Test
+    void marketWatchFindsEverySeller() {
+        World w = new World(p -> {}, 1);
+        for (int m = 0; m < 60; m++)
+            w.advanceMonth();
+        for (PeopleEconomy e : w.places) {
+            int sellers = 0;
+            for (int good : new int[]{Trader.FOOD, Trader.COMFORT, Trader.LUXURY})
+                sellers += MarketWatch.of(e, good).sellers();
+            assertEquals(e.businesses.stream().filter(b -> b.trader == null).count(), sellers);
+        }
+    }
+}

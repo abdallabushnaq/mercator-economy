@@ -338,23 +338,37 @@ public final class World {
         List<Business> sellers = new ArrayList<>(sellers(t.at, r.good));
         sellers.sort(Comparator.comparingDouble(b -> b.price));
         double left = r.amount;
-        double cash = t.cash();
+        t.cashLeft = t.cash();
         t.good = r.good;
-        for (Business b : sellers) {
-            // the last ones are too expensive to earn something
-            if (b.price > 0.95 * r.sellPrice || left <= 0 || cash <= 0)
-                break;
-            long goods = (long) (Math.min(Math.min(left, spare(b)), cash / b.price) * UNIT);
-            if (goods <= 0)
-                continue;
-            long money = (long) (goods * b.price);
-            move(t.at, b, t.home, t.business, goods, money);
-            b.demand += goods / UNIT;
-            b.income += money / UNIT;
-            t.paid += money / UNIT;
-            left -= goods / UNIT;
-            cash -= money / UNIT;
+        // the last ones are too expensive to earn something
+        sellers.removeIf(b -> b.price > 0.95 * r.sellPrice || spare(b) <= 0);
+        if (p.manySuppliers) {
+            // a bit from everybody, more from the cheaper ones
+            double sum = 0;
+            for (Business b : sellers)
+                sum += spare(b) * Math.pow(b.price, -p.priceSense);
+            double amount = left;
+            for (Business b : sellers)
+                left -= load(t, b, Math.min(left, amount * spare(b) * Math.pow(b.price, -p.priceSense) / sum));
         }
+        // the rest from the cheapest
+        for (Business b : sellers)
+            left -= load(t, b, left);
+    }
+
+    /** @return the amount bought */
+    private double load(Trader t, Business b, double wanted) {
+        long goods = (long) (Math.min(Math.min(wanted, spare(b)), t.cashLeft / b.price) * UNIT);
+        if (goods <= 0)
+            return 0;
+        long money = (long) (goods * b.price);
+        move(t.at, b, t.home, t.business, goods, money);
+        b.demand += goods / UNIT;
+        b.shipDemand += goods / UNIT;
+        b.income += money / UNIT;
+        t.paid += money / UNIT;
+        t.cashLeft -= money / UNIT;
+        return goods / UNIT;
     }
 
     // ---------------------------------------------------------------- what traders know

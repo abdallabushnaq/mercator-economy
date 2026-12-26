@@ -159,6 +159,8 @@ public final class PeopleParams {
     public double  luxuryUnmet           = 0.2;
     /** workshops that make luxuries at the start */
     public int     luxuryWorkshops       = 6;
+    /** true: ships buy from many suppliers, false: they empty the cheapest one */
+    public boolean manySuppliers         = true;
     /** one ship, one crew */
     public double  shipCrew              = 5;
     public double  cargoPerCrew          = 100;

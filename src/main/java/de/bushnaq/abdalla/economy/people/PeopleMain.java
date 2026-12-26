@@ -175,6 +175,19 @@ public final class PeopleMain {
         return args.length > i ? Integer.parseInt(args[i]) : otherwise;
     }
 
+    /** one good (food, comfort or luxury) in one place, month by month */
+    private static void market(int seed, int place, String good, int from, int years) {
+        World w    = new World(p -> {}, seed);
+        int   kind = List.of("food", "comfort", "luxury").indexOf(good);
+        if (kind < 0)
+            throw new IllegalArgumentException("unknown good, use food, comfort or luxury");
+        for (int m = 0; m < (from + years) * 12; m++) {
+            w.advanceMonth();
+            if (m >= from * 12)
+                System.out.printf("y%d m%-2d %s%n", m / 12, m % 12 + 1, MarketWatch.of(w.places.get(place), kind));
+        }
+    }
+
     /** several places with traders: every ten years the state of every place, who holds the money and where the jobs are */
     private static void world(int seed, int years) {
         World w = new World(p -> {}, seed);
@@ -204,6 +217,10 @@ public final class PeopleMain {
         }
         if (args.length > 0 && args[0].equals("world")) {
             world(number(args, 1, 1), number(args, 2, 50));
+            return;
+        }
+        if (args.length > 0 && args[0].equals("market")) {
+            market(number(args, 1, 1), number(args, 2, 0), args.length > 3 ? args[3] : "luxury", number(args, 4, 20), number(args, 5, 2));
             return;
         }
         if (args.length > 0 && args[0].equals("trace")) {

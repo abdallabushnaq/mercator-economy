@@ -40,6 +40,8 @@ final class Business {
     /** null for farms and workshops */
     Trader             trader;
     double             lastDemand;
+    /** part of the demand that came from traders, this month and last month */
+    double             shipDemand, lastShipDemand;
     /** demand of this month that could not be delivered, the next field is the same for last month */
     double             missed;
     double             undelivered;

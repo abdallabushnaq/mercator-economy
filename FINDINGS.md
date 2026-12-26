@@ -101,7 +101,7 @@ Food did not get more expensive: a monthly wage buys 4.15 months of food, 4.14 w
 
 Six places, each with its own soil, harvest, banks and government. One or three places lose half a harvest, 12 worlds each:
 
-| Starved in all places within 3 years | Without traders | With traders |
+| Starved in all places within 3 years | Without traders | With traders, before luxuries |
 |---|---|---|
 | One of six harvests fails | 5.1 | 0.5 |
 | Three of six fail at once | 18.3 | 4.7 |
@@ -112,17 +112,19 @@ Six places, each with its own soil, harvest, banks and government. One or three 
   every purchase, so prices ran away. That is a fault of the rule we tried. It does not show that food cannot or should not get
   much more expensive in a famine. There is no upper limit for the food price.
 - Food alone does not feed the traders: about 5 ships, which on average earn nothing after paying their crews.
-- **One luxury per place, made nowhere else, makes trade pay** (5 worlds x 90 years, years 20 to 90):
+- **One luxury per place, made nowhere else, makes trade pay** (8 worlds, years 15 to 45):
 
-  | | No traders | Traders | Traders and luxuries |
+  | | No luxuries | Ships empty the cheapest workshop | Ships buy from many workshops |
   |---|---|---|---|
-  | Ships | 0 | 5 | 27 to 50 |
-  | Hungry per decade | 296 to 677 | 0 to 75 | 0 |
-  | Unemployment | about 8% | about 7% | 11 to 12% |
+  | Ships | 5 | 31 | 25 |
+  | Unemployment | 6.2% | 11.3% | 6.3% |
+  | Price of luxuries, in monthly wages | - | 2.36 | 1.23 |
 
-  Open problem: the higher unemployment. It is not idle money, families hold a similar share with and without luxuries.
-  Luxuries sell for about twice the wage they cost, comforts for 1.3 times, so the same money pays fewer workers. Why that
-  price does not fall, although a third of the luxury jobs are empty, is not known yet.
+- **How ships buy matters.** When each ship emptied the cheapest workshop, the others sold nothing, thought demand was gone and dismissed
+  people. Nobody competed and the price stayed twice the cost. It is the same lesson as with families and their regular workshops:
+  steady customers make steady jobs. Now ships buy a bit from everybody, more from the cheaper ones.
+- **With 24 ships, famine is gone:** nobody starved in 12 worlds, even when three of six harvests failed. Without traders 20 did.
+  The fleet that lives on luxuries is also there when food is needed.
 - Do not decide after one result. With 6 worlds traders looked like a success, with 18 worlds the same version hardly helped.
 
 ## 5. Let the economy find its own values
@@ -187,6 +189,8 @@ Stress tests, 16 economies x 150 years each, all 304 survived:
 - `world 3 40` runs several places with traders (seed 3, 40 years) and shows every ten years how each place is doing, plus:
   - **who holds the money** (`MoneyMap`). A test checks that every coin is found.
   - **where the jobs are** (`JobMap`): built, wanted and filled jobs, prices compared to wages, and why businesses do not hire.
+- `market 3 2 luxury 30 1` follows one good (food, comfort or luxury) in one place month by month: price, stock, who buys, jobs
+  (here: seed 3, place 2, from year 30, for 1 year). This is how the problem with the luxury price was found.
 - An error names the seed, month, step and the last events. The same seed always gives the same history, so it can be repeated.
 - `PeopleParams.auditEveryStep` shows in which step money or goods got lost.
 
@@ -217,3 +221,15 @@ Lessons about debugging:
    The number of traders adapts: who earns nothing gives up and looks for other work.
 3. Nations, weapons and war.
 4. The player.
+
+### Later: a library for game developers
+
+Once the simulation is reasonably stable, it becomes a library that a developer can base a game on. This means rethinking the
+whole code base, not just packaging it. Questions to answer then:
+
+- What does a game see and what may it change? Today nearly everything is package-private and made for our own experiments.
+- How does a player act? By the same rules as every sim: buy, sell, found, own shares, trade.
+- How does a game define its own goods, places and professions? Today farm, workshop, luxury and trader are built into the code.
+- How fast must one step be, and can it run beside the game without stopping it? A month is calculated at once, a game needs small steps.
+- How is a running economy saved and loaded?
+- Our experiments, debug tools and old models should be separate from the library.
