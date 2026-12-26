@@ -5,12 +5,13 @@ import java.util.List;
 
 /**
  * The only place where money and goods can move. Both are whole numbers (micro units), so nothing is lost by rounding.
- * Money can never be created after the start; goods only by producing and only disappear by consuming or destroying them.
+ * After the start money is only created by loans and disappears when they are paid back or written off; goods only by producing and only disappear by consuming or destroying them.
  */
 public final class Ledger {
     /** one unit of money or goods */
     public static final long          UNIT     = 1_000_000L;
     private final       List<Account> accounts = new ArrayList<>();
+    private             long          credit;
     private             long          goodsExpected;
     private             long          moneyExpected;
 
@@ -49,6 +50,32 @@ public final class Ledger {
         goodsExpected -= goods;
     }
 
+    /** a bank creates money by lending it */
+    public void lend(Account to, long money) {
+        check(money >= 0 && !to.closed, to.owner + " cannot borrow " + money);
+        to.money += money;
+        moneyExpected += money;
+        credit += money;
+    }
+
+    /** paying back a loan removes the money again */
+    public void repay(Account from, long money) {
+        check(money >= 0 && from.money >= money && credit >= money, from.owner + " cannot repay " + money);
+        from.money -= money;
+        moneyExpected -= money;
+        credit -= money;
+    }
+
+    /** somebody else than the debtor loses money for a loan that is never paid back */
+    public void writeOff(Account loser, long money) {
+        repay(loser, money);
+    }
+
+    /** all loans that are not paid back yet */
+    public long credit() {
+        return credit;
+    }
+
     public long money() {
         return moneyExpected;
     }
@@ -67,6 +94,7 @@ public final class Ledger {
 
     public void pay(Account from, Account to, long money) {
         check(money >= 0 && from.money >= money, from.owner + " cannot pay " + money);
+        check(!to.closed, to.owner + " is closed");
         from.money -= money;
         to.money += money;
     }

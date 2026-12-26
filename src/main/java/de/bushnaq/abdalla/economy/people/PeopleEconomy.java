@@ -17,27 +17,38 @@ import java.util.Random;
 public final class PeopleEconomy {
     private static final double UNIT = Ledger.UNIT;
 
-    private final List<Business> businesses = new ArrayList<>();
-    private final List<Family>   families   = new ArrayList<>();
-    private final Ledger         ledger     = new Ledger();
-    private final PeopleParams   p;
+    final         List<Business> businesses = new ArrayList<>();
+    final         List<Family>   families   = new ArrayList<>();
+    final         Ledger         ledger     = new Ledger();
+    final         PeopleParams   p;
     private final List<Person>   people     = new ArrayList<>();
-    private final Random         random;
+    final         Random         random;
     private final Account        state;
 
     private double aidPerMonth;
-    private double foodPrice;
+    double         foodPrice;
+    private final Government government;
+    private int    month;
+    final Journal  journal = new Journal();
+    /** what the simulation is doing, for error reports */
+    private String step    = "start";
+    private final long seed;
+    private int    nextBusiness;
+    /** null if businesses cannot be built or bought */
+    private final Finance finance;
     /** 1 in normal times, less if the harvest fails */
     private double harvest = 1;
     private double taxRate;
     private double taxedPerMonth;
 
     // counted during one month
-    private int    aided, births, deaths, hungry, starved;
+    private int    aided, births, deaths, hired, hungry, purchases, starved;
+    private double spent;
     private double aidPaid, comfortsBought, spentOnComforts, spentOnFood, foodBought, taxed;
 
     public PeopleEconomy(PeopleParams params, long seed) {
         p      = params;
+        this.seed = seed;
         random = new Random(seed);
         state  = ledger.open("state", 0, 0);
         double wage = p.startWageFactor;
@@ -66,42 +77,137 @@ public final class PeopleEconomy {
         }
         double food = people.stream().mapToDouble(this::appetite).sum() / p.farms;
         for (int i = 0; i < p.farms + p.workshops; i++) {
-            boolean farm  = i < p.farms;
-            double  sales = farm ? food : 0.4 * p.startPeople / p.workshops;
-            double  stock = sales * (farm ? p.stockMonthsFood : p.stockMonthsComfort);
-            double  jobs  = farm ? food / p.farmOutput : sales;
-            Business b = new Business(ledger.open((farm ? "farm " : "workshop ") + i, Math.round(jobs * p.cashMonths * UNIT), Math.round(stock * UNIT)), farm);
+            boolean  farm  = i < p.farms;
+            double   sales = farm ? food : 0.4 * p.startPeople / p.workshops;
+            double   stock = sales * (farm ? p.stockMonthsFood : p.stockMonthsComfort);
+            double   jobs  = farm ? food / p.farmOutput : sales;
+            Business b     = newBusiness(farm, Math.round(jobs * p.cashMonths * UNIT), Math.round(stock * UNIT));
             b.wage          = wage;
             b.price         = farm ? foodPrice : 1.2 * p.startPriceFactor;
             b.expectedSales = sales;
-            b.owner         = families.get(random.nextInt(families.size()));
+            b.buildings     = farm ? p.landPerFarm : 1.4 * jobs;
+            b.months        = 24;
+            b.owner         = enterprisingFamily();
             b.owner.businesses.add(b);
             businesses.add(b);
         }
+        finance    = p.factories ? new Finance(this) : null;
+        government = new Government(p);
     }
 
+    Business newBusiness(boolean farm, long money, long goods) {
+        String name = farm ? "farm" : "workshop";
+        return new Business(ledger.open(name, money, goods), ledger.open(name + " material", 0, 0), farm, nextBusiness++);
+    }
+
+    Family enterprisingFamily() {
+        Family f = families.get(random.nextInt(families.size()));
+        for (int i = 0; p.factories && i < 100 && !f.enterprising(); i++)
+            f = families.get(random.nextInt(families.size()));
+        return f;
+    }
+
+    double averageWage() {
+        double sum = 0, n = 0;
+        for (Business b : businesses) {
+            sum += b.wage * b.staff.size();
+            n += b.staff.size();
+        }
+        return n == 0 ? 1 : sum / n;
+    }
+
+    /** no new loans until this is switched on again */
+    public void setLending(boolean on) {
+        journal.add(on ? "banks lend again" : "banks stop lending");
+        if (finance != null)
+            finance.lending = on;
+    }
+
+    /** part of all businesses closes at once, their loans are not paid back */
+    public void crash(double share) {
+        journal.add("disaster: %.0f%% of all businesses close", 100 * share);
+        if (finance != null)
+            for (Business b : List.copyOf(businesses))
+                if (random.nextDouble() < share)
+                    finance.close(b, "disaster");
+    }
+
+    /** @throws IllegalStateException with everything needed to repeat and understand the problem */
     public PeopleStats advanceMonth() {
-        aided   = births = deaths = hungry = starved = 0;
+        try {
+            return month();
+        } catch (RuntimeException x) {
+            throw new IllegalStateException(
+                    "seed " + seed + ", month " + month + " (year " + month / 12 + "), step '" + step + "': " + x.getMessage() + "\nlast events:" + journal.latest(15), x);
+        }
+    }
+
+    private PeopleStats month() {
+        aided   = births = deaths = hired = hungry = purchases = starved = 0;
+        spent   = 0;
         aidPaid = comfortsBought = spentOnComforts = spentOnFood = foodBought = taxed = 0;
         for (Family f : families)
             f.incomeThisMonth = 0;
         if (people.isEmpty())
             return stats();
-        plan();
-        labourMarket();
-        payWages();
-        produce();
-        shop();
-        eat();
-        payOwners();
-        setTax();
-        liveAndDie();
-        ledger.audit();
-        return stats();
+        if (finance != null)
+            finance.startMonth();
+        step("plan", this::plan);
+        step("labour market", this::labourMarket);
+        step("wages", this::payWages);
+        step("production", this::produce);
+        step("shopping", this::shop);
+        step("eating", this::eat);
+        if (finance != null) {
+            step("loans", finance::payLoans);
+            step("banks", finance::banksPayOwners);
+        }
+        step("owners", this::payOwners);
+        if (finance != null)
+            step("investing", finance::invest);
+        step("tax", this::setTax);
+        if (p.government)
+            step("wealth tax", this::shareWealth);
+        step("life and death", this::liveAndDie);
+        step("audit", ledger::audit);
+        PeopleStats s   = stats();
+        double      tax = government.wealthTax();
+        int         old = government.revolts();
+        government.watch(month++, people.size(), s.richest(), starved);
+        if (p.government && government.revolts() > old)
+            journal.add("the people revolt");
+        if (p.government && government.wealthTax() != tax)
+            journal.add("government changes the wealth tax from %.2f%% to %.2f%%", 100 * tax, 100 * government.wealthTax());
+        journal.endMonth(s);
+        return s;
+    }
+
+    /** with {@link PeopleParams#auditEveryStep} an error is found in the step that made it and not at the end of the month */
+    private void step(String name, Runnable action) {
+        step = name;
+        action.run();
+        if (p.auditEveryStep)
+            ledger.audit();
+    }
+
+    public Journal journal() {
+        return journal;
+    }
+
+    /** one line about a business, or null if it does not exist */
+    public String describe(int id) {
+        for (Business b : businesses)
+            if (b.id == id)
+                return String.format(java.util.Locale.ROOT,
+                        "%-12s staff %5.1f of %5.1f wanted, %5.1f jobs built (+%.1f) | wage %.2f price %.3f | stock %6.1f sales %6.1f lost %5.1f | cash %7.1f debt %7.1f profit %6.2f late %d | %s", b.name(),
+                        b.labour(), b.targetLabour, b.buildings, b.ordered, b.wage, b.price, b.account.goods() / UNIT, b.lastDemand - b.undelivered, b.undelivered, b.account.money() / UNIT, b.debt() / UNIT,
+                        b.profit, b.late, b.why);
+        return null;
     }
 
     /** part of all jobs and stocks is lost at once */
     public void disaster(double share) {
+        journal.add("disaster: %.0f%% of all jobs and stocks are lost", 100 * share);
         for (Business b : businesses) {
             ledger.consume(b.account, Math.round(b.account.goods() * share));
             for (Person w : List.copyOf(b.staff))
@@ -112,6 +218,7 @@ public final class PeopleEconomy {
 
     /** @param factor what every farm worker now produces, compared to normal */
     public void setHarvest(double factor) {
+        journal.add("harvest is now %.0f%% of normal", 100 * factor);
         harvest = factor;
     }
 
@@ -135,15 +242,27 @@ public final class PeopleEconomy {
             if (b.undelivered > 0.1 * b.lastDemand)
                 b.price = Math.max(b.price, b.wage / marginal);
             double worth = b.price * marginal;
-            if (worth < b.wage)
+            b.why = "follows demand";
+            if (worth < b.wage) {
+                b.why  = "shrinks, a worker costs more than they earn";
                 wanted = Math.min(wanted, labour * (worth < 0.8 * b.wage ? 0.9 : 0.97));
+            }
             // good profits attract more production, which then has to find buyers
-            else if (worth > p.growthMargin * b.wage && stock < 2 * target)
+            else if (worth > p.growthMargin * b.wage && stock < 2 * target) {
+                b.why  = "grows, good profits";
                 wanted = Math.max(wanted, labour * (1 + p.growth) + 0.5 * random.nextDouble());
+            }
             b.targetLabour = Math.max(wanted, 1);
+            if (finance != null && !b.farm && b.targetLabour > b.buildings) {
+                b.why += ", buildings are full";
+                b.targetLabour = b.buildings;
+            }
             if (b.account.money() < b.targetLabour * b.wage * UNIT)
                 takeOver(b, Math.round(b.targetLabour * b.wage * UNIT) - b.account.money());
-            b.targetLabour = Math.min(b.targetLabour, b.account.money() / UNIT / b.wage);
+            if (b.account.money() / UNIT / b.wage < b.targetLabour) {
+                b.why += ", no money for more wages";
+                b.targetLabour = b.account.money() / UNIT / b.wage;
+            }
             // a business that does not pay for its workers must lower wages
             if (worth < b.wage)
                 b.wage *= 1 - p.maxWageStep * random.nextDouble();
@@ -152,7 +271,7 @@ public final class PeopleEconomy {
 
     /** the owner puts money into a business that cannot pay wages, or somebody else gets it for doing so */
     private void takeOver(Business b, long missing) {
-        if (free(b.owner) < missing) {
+        if (finance == null && free(b.owner) < missing) {
             Family best = b.owner;
             for (int i = 0; i < 20; i++) {
                 Family f = families.get(random.nextInt(families.size()));
@@ -162,15 +281,17 @@ public final class PeopleEconomy {
             if (free(best) > free(b.owner) && b.account.money() < b.wage * UNIT)
                 setOwner(b, best);
         }
-        ledger.pay(b.owner.account, b.account, Math.clamp(missing, 0, Math.max(0, free(b.owner))));
+        // nobody throws good money after bad
+        if (finance == null || b.profit > 0 || b.months < 24)
+            ledger.pay(b.owner.account, b.account, Math.clamp(missing, 0, Math.max(0, free(b.owner))));
     }
 
     /** money a family does not need for food in the next months */
-    private long free(Family f) {
+    long free(Family f) {
         return f.account.money() - Math.round(p.reserveMonths * need(f) * foodPrice * UNIT);
     }
 
-    private void setOwner(Business b, Family f) {
+    void setOwner(Business b, Family f) {
         b.owner.businesses.remove(b);
         b.owner = f;
         f.businesses.add(b);
@@ -178,20 +299,27 @@ public final class PeopleEconomy {
 
     private double output(Business b, double labour) {
         if (!b.farm)
-            return labour;
-        double crowded = labour > p.landPerFarm ? Math.pow(p.landPerFarm / labour, p.crowding) : 1;
+            return finance == null || labour <= p.manageable ? labour : labour * Math.pow(p.manageable / labour, p.mismanagement);
+        double land    = land(b);
+        double crowded = labour > land ? Math.pow(land / labour, p.crowding) : 1;
         return p.farmOutput * labour * crowded;
     }
 
-    private double marginalOutput(Business b, double labour) {
+    double marginalOutput(Business b, double labour) {
         return output(b, labour + 0.5) - output(b, labour - 0.5);
     }
 
     private double labourFor(Business b, double output) {
         if (!b.farm)
-            return output;
+            return finance == null || output <= p.manageable ? output : p.manageable * Math.pow(output / p.manageable, 1 / (1 - p.mismanagement));
         double labour = output / p.farmOutput;
-        return labour <= p.landPerFarm ? labour : p.landPerFarm * Math.pow(labour / p.landPerFarm, 1 / (1 - p.crowding));
+        double land   = land(b);
+        return labour <= land ? labour : land * Math.pow(labour / land, 1 / (1 - p.crowding));
+    }
+
+    /** workers a farm can use well, which also needs barns and tools */
+    private double land(Business b) {
+        return finance == null ? p.landPerFarm : Math.clamp(b.buildings, 0.5, p.landPerFarm);
     }
 
     private void labourMarket() {
@@ -208,12 +336,18 @@ public final class PeopleEconomy {
             if (canWork(w) && (w.employer == null || random.nextDouble() < 0.05 || goesFarming(w)))
                 seekers.add(w);
         Collections.shuffle(seekers, random);
-        double[] open = new double[businesses.size()];
-        for (int i = 0; i < open.length; i++)
+        double[]      open  = new double[businesses.size()];
+        List<Integer> farms = new ArrayList<>();
+        for (int i = 0; i < open.length; i++) {
             open[i] = businesses.get(i).targetLabour - businesses.get(i).labour();
+            if (businesses.get(i).farm)
+                farms.add(i);
+        }
+        if (open.length == 0)
+            return;
         for (Person w : seekers) {
-            if (goesFarming(w)) {
-                int k = random.nextInt(p.farms);
+            if (goesFarming(w) && !farms.isEmpty()) {
+                int k = farms.get(random.nextInt(farms.size()));
                 if (open[k] > 0.5) {
                     dismiss(w);
                     hire(w, businesses.get(k));
@@ -261,9 +395,10 @@ public final class PeopleEconomy {
         w.employer   = b;
         w.wantedWage = b.wage;
         b.staff.add(w);
+        hired++;
     }
 
-    private void dismiss(Person w) {
+    void dismiss(Person w) {
         if (w.employer != null) {
             w.wantedWage = w.employer.wage;
             w.employer.staff.remove(w);
@@ -277,12 +412,14 @@ public final class PeopleEconomy {
                 long wage = Math.round(b.wage * w.skill * UNIT);
                 if (b.account.money() < wage)
                     dismiss(w);// nobody works without pay
-                else
+                else {
                     payIncome(b.account, w.family, wage);
+                    b.costs += wage / UNIT;
+                }
             }
     }
 
-    private void payIncome(Account from, Family to, long money) {
+    void payIncome(Account from, Family to, long money) {
         long tax = (long) (money * taxRate);
         ledger.pay(from, state, tax);
         ledger.pay(from, to.account, money - tax);
@@ -301,7 +438,7 @@ public final class PeopleEconomy {
             b.undelivered = b.missed;
             b.lastDemand  = b.demand;
             b.missed      = b.demand = 0;
-            long extra = b.account.money() - Math.round(p.cashMonths * Math.max(b.targetLabour, 1) * b.wage * UNIT);
+            long extra = b.account.money() - Math.round(p.cashMonths * Math.max(b.targetLabour, 1) * b.wage * UNIT) - (finance == null ? 0 : Math.round(finance.reserved(b) * UNIT));
             if (extra > 0)
                 payIncome(b.account, b.owner, extra / 3);
         }
@@ -323,8 +460,8 @@ public final class PeopleEconomy {
     }
 
     private void shop() {
-        List<Business> farms     = new ArrayList<>(businesses.subList(0, p.farms));
-        List<Business> workshops = new ArrayList<>(businesses.subList(p.farms, businesses.size()));
+        List<Business> farms     = new ArrayList<>(businesses.stream().filter(b -> b.farm).toList());
+        List<Business> workshops = new ArrayList<>(businesses.stream().filter(b -> !b.farm).toList());
         List<Family>   queue     = new ArrayList<>(families);
         Collections.shuffle(queue, random);
         // farm workers get their food first
@@ -338,7 +475,10 @@ public final class PeopleEconomy {
                 buy(f, farms, wanted, f.account.money() / 2, 3, true);
         }
         for (Family f : queue) {
-            long budget = (long) (p.spendRate * free(f));
+            // enterprising people save until they can buy a business
+            double spare  = free(f);
+            double saving = finance != null && f.enterprising() ? Math.clamp(spare, 0, finance.savingGoal() * UNIT) : 0;
+            long   budget = (long) (p.enterprisingSpendRate * saving + p.spendRate * (spare - saving));
             if (budget > 0) {
                 long before = f.account.money();
                 long got    = buy(f, workshops, Long.MAX_VALUE, budget, 3, true);
@@ -347,6 +487,8 @@ public final class PeopleEconomy {
                 spentOnComforts += (before - f.account.money()) / UNIT;
             }
         }
+        if (finance != null)
+            finance.maintain(workshops);
         if (foodBought > 0)
             foodPrice = spentOnFood / foodBought;
     }
@@ -407,6 +549,14 @@ public final class PeopleEconomy {
 
     /** @return the amount bought, from the cheapest of a few random sellers first */
     private long buy(Family f, List<Business> sellers, long wanted, long budget, int visits, boolean first) {
+        return buy(f.account, f.account, sellers, wanted, budget, visits, first);
+    }
+
+    /** @param into gets the goods, @param payer pays for them */
+    long buy(Account into, Account payer, List<Business> sellers, long wanted, long budget, int visits, boolean first) {
+        visits = Math.min(visits, sellers.size());
+        if (visits == 0 || budget <= 0)
+            return 0;
         for (int i = 0; i < visits; i++)
             Collections.swap(sellers, i, i + random.nextInt(sellers.size() - i));
         List<Business> visited = new ArrayList<>(sellers.subList(0, visits));
@@ -415,7 +565,12 @@ public final class PeopleEconomy {
         for (Business b : visited) {
             long sold  = Math.min(Math.min(wanted - got, (long) (budget / b.price)), b.account.goods());
             long money = Math.min(budget, Math.round(sold * b.price));
-            ledger.trade(b.account, f.account, sold, money);
+            ledger.trade(b.account, into, sold, 0);
+            ledger.pay(payer, b.account, money);
+            b.income += money / UNIT;
+            spent += money / UNIT;
+            if (sold > 0)
+                purchases++;
             budget -= money;
             got += sold;
             b.demand += sold / UNIT;
@@ -444,6 +599,27 @@ public final class PeopleEconomy {
         double target      = p.treasuryMonths * Math.max(aidPerMonth, oneInTwenty);
         double wanted      = aidPerMonth + (target - state.money() / UNIT) / 12;
         taxRate = p.foodAid && taxedPerMonth > 0 ? Math.clamp(wanted / taxedPerMonth, 0, p.maxTax) : 0;
+    }
+
+    /** the wealth tax goes to everybody in equal parts */
+    private void shareWealth() {
+        double rate = government.wealthTax() / 12;
+        if (rate == 0)
+            return;
+        double   sum    = 0;
+        double[] wealth = new double[families.size()];
+        for (int i = 0; i < wealth.length; i++)
+            sum += wealth[i] = wealth(families.get(i));
+        double free = p.taxFreeWealth * sum / wealth.length;
+        long   pot  = 0;
+        for (int i = 0; i < wealth.length; i++) {
+            Family f   = families.get(i);
+            long   tax = Math.clamp(Math.round(rate * Math.max(0, wealth[i] - free) * UNIT), 0, Math.max(0, free(f)));
+            ledger.pay(f.account, state, tax);
+            pot += tax;
+        }
+        for (Family f : families)
+            ledger.pay(state, f.account, pot / people.size() * f.members.size());
     }
 
     // ---------------------------------------------------------------- life
@@ -513,7 +689,7 @@ public final class PeopleEconomy {
         for (int i = 0; i < 5; i++)
             if (random.nextDouble() < p.wantedChildren / 5)
                 wants++;
-        Person x = new Person(woman, months, skill, wants);
+        Person x = new Person(woman, months, skill, wants, p.factories && random.nextDouble() < p.enterprisingShare);
         people.add(x);
         return x;
     }
@@ -607,23 +783,42 @@ public final class PeopleEconomy {
 
     /** without heirs the state gets the money, and businesses go to a random family */
     private void dissolve(Family f, List<Family> heirs) {
+        families.remove(f);
         for (int i = 0; i < heirs.size(); i++) {
             Account heir = heirs.get(i).account;
             ledger.trade(f.account, heir, f.account.goods() / (heirs.size() - i), 0);
             ledger.pay(f.account, heir, f.account.money() / (heirs.size() - i));
         }
+        if (finance != null)
+            for (Bank b : finance.banks)
+                if (b.owner == f && !families.isEmpty())
+                    b.owner = heirs.isEmpty() ? families.get(random.nextInt(families.size())) : heirs.getFirst();
         ledger.consume(f.account, f.account.goods());
         ledger.pay(f.account, state, f.account.money());
-        families.remove(f);
         for (Business b : List.copyOf(f.businesses)) {
             List<Family> next = heirs.isEmpty() ? families : heirs;
-            if (!next.isEmpty())
+            if (!next.isEmpty()) {
                 setOwner(b, next.get(random.nextInt(next.size())));
+                journal.add("%s is %s", b.name(), heirs.isEmpty() ? "left without heirs and goes to another family" : "inherited");
+            }
         }
         ledger.close(f.account);
     }
 
     // ---------------------------------------------------------------- statistics
+
+    /** money and the value of businesses and banks */
+    private double wealth(Family f) {
+        double sum = f.account.money() / UNIT;
+        if (finance != null) {
+            for (Business b : f.businesses)
+                sum += finance.equity(b);
+            for (Bank b : finance.banks)
+                if (b.owner == f)
+                    sum += b.account.money() / UNIT;
+        }
+        return sum;
+    }
 
     private PeopleStats stats() {
         int    able    = 0, jobless = 0, idle = 0;
@@ -641,7 +836,7 @@ public final class PeopleEconomy {
         for (Business b : businesses)
             if (b.staff.isEmpty())
                 idle++;
-        double[] money = families.stream().mapToDouble(f -> f.account.money() / UNIT / Math.max(1, f.members.stream().filter(m -> m.age() >= p.adultAge).count())).toArray();
+        double[] money = families.stream().mapToDouble(f -> wealth(f) / Math.max(1, f.members.stream().filter(m -> m.age() >= p.adultAge).count())).toArray();
         Arrays.sort(money);
         double sum = 0, ranked = 0, top = 0;
         int    n   = money.length;
@@ -653,6 +848,7 @@ public final class PeopleEconomy {
         }
         return new PeopleStats(people.size(), able == 0 ? 0 : (double) jobless / able, hungry, starved, births, deaths, foodPrice, workers == 0 ? 0 : wages / workers,
                 spentOnFood / Math.max(1e-9, spentOnFood + spentOnComforts), comfortsBought, (double) aided / Math.max(1, people.size()), taxRate,
-                sum == 0 ? 0 : 2 * ranked / (n * sum) - (n + 1.0) / n, sum == 0 ? 0 : top / sum, idle);
+                sum == 0 ? 0 : 2 * ranked / (n * sum) - (n + 1.0) / n, sum == 0 ? 0 : top / sum, idle, businesses.size(), ledger.credit() / UNIT, ledger.money() / UNIT,
+                finance == null ? 0 : finance.built, finance == null ? 0 : finance.sold, finance == null ? 0 : finance.bankruptcies, finance == null ? 0 : finance.closed, finance == null ? 0 : finance.rescues, government.wealthTax(), government.revolts(), purchases, spent, hired);
     }
 }

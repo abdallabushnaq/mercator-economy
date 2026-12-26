@@ -19,4 +19,11 @@ final class Family {
     Family(Account account) {
         this.account = account;
     }
+
+    boolean enterprising() {
+        for (Person m : members)
+            if (m.enterprising && m.age() >= 18 && m.age() < 65)
+                return true;
+        return false;
+    }
 }

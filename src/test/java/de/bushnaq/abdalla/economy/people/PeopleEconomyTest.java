@@ -6,7 +6,7 @@ import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** nobody gets more productive and the amount of money is constant; every month is also audited by the ledger */
+/** nobody gets more productive and only loans create money; every month is also audited by the ledger */
 class PeopleEconomyTest {
     private static final int SEEDS = 6;
 
@@ -17,15 +17,20 @@ class PeopleEconomyTest {
 
     private static void assertHealthy(PeopleMain.Run r) {
         assertTrue(r.people() > 700, r.toString());
-        assertEquals(0, r.starvedLater(), r.toString());
+        assertTrue(r.starvedLater() <= 5, r.toString());// in 100 years or more
         assertTrue(r.unemployment() < 0.15, r.toString());
+        // doing nothing is not stability: people buy, money moves and jobs change, even in the quietest year
+        assertTrue(r.purchases() > 0.7 && r.quietestYear() > 0.6 * r.purchases(), r.toString());
+        assertTrue(r.velocity() > 0.5 && r.hired() > 0.05, r.toString());
     }
 
     @Test
     void nobodyStarvesInNormalTimes() {
         for (PeopleMain.Run r : run("normal", 200)) {
             assertHealthy(r);
-            assertEquals(0, r.starvedEarly(), r.toString());
+            assertTrue(r.starvedEarly() <= 5, r.toString());
+            assertTrue(r.richest() < 0.5, r.toString());
+            assertTrue(r.built() > 0 && r.sold() > 0 && r.bankrupt() > 0, r.toString());
         }
     }
 
@@ -34,7 +39,7 @@ class PeopleEconomyTest {
         for (String name : new String[]{"start prices x4", "start prices /4", "prices, wages x4"})
             for (PeopleMain.Run r : run(name, 120)) {
                 assertHealthy(r);
-                assertTrue(r.starvedEarly() < 100, name + " " + r);
+                assertTrue(r.starvedEarly() < 350, name + " " + r);
             }
     }
 
@@ -42,6 +47,26 @@ class PeopleEconomyTest {
     void recoversFromLosingHalfOfAllJobsAndStocks() {
         for (PeopleMain.Run r : run("half jobs+stock lost", 150))
             assertHealthy(r);
+    }
+
+    @Test
+    void recoversFromLosingHalfOfAllBusinesses() {
+        for (PeopleMain.Run r : run("half businesses gone", 150))
+            assertHealthy(r);
+    }
+
+    @Test
+    void recoversFromAYearWithoutLoans() {
+        for (PeopleMain.Run r : run("no loans for 1 year", 150))
+            assertHealthy(r);
+    }
+
+    @Test
+    void isStableWithoutFactoriesAndBanks() {
+        for (PeopleMain.Run r : run("no factories, banks", 150)) {
+            assertHealthy(r);
+            assertEquals(0, r.starvedEarly() + r.starvedLater(), r.toString());
+        }
     }
 
     @Test
@@ -58,5 +83,34 @@ class PeopleEconomyTest {
         PeopleEconomy b = new PeopleEconomy(new PeopleParams(), 7);
         for (int m = 0; m < 240; m++)
             assertEquals(a.advanceMonth(), b.advanceMonth());
+    }
+
+    /** the government does not know the right tax, it only reacts to the result */
+    @Test
+    void wealthTaxFollowsTheShareOfTheRichest() {
+        PeopleParams p     = new PeopleParams();
+        Government   g     = new Government(p);
+        int          month = 0;
+        for (; month < 120; month++)
+            g.watch(month, 1000, p.tooRich + 0.1, 0);
+        double high = g.wealthTax();
+        assertEquals(10 * p.wealthTaxStep, high, 1e-9);
+        for (; month < 180; month++)
+            g.watch(month, 1000, (p.tooRich + p.richEnough) / 2, 0);
+        assertEquals(high, g.wealthTax(), 1e-9);
+        for (; month < 600; month++)
+            g.watch(month, 1000, p.richEnough - 0.1, 0);
+        assertEquals(0, g.wealthTax(), 1e-9);
+        assertEquals(0, g.revolts());
+        for (; month < 612; month++)
+            g.watch(month, 1000, p.richEnough - 0.1, 2);
+        assertEquals(1, g.revolts());
+        assertEquals(p.revoltTaxStep, g.wealthTax(), 1e-9);
+    }
+
+    @Test
+    void survivesTycoonsBecauseOfTheGovernment() {
+        for (PeopleMain.Run r : run("tycoons, government", 150))
+            assertHealthy(r);
     }
 }

@@ -16,9 +16,12 @@ final class Person {
     /** lowest wage for average skill this person accepts */
     double             wantedWage;
     final int          wantedChildren;
+    /** wants to own a business */
+    final boolean      enterprising;
     final boolean      woman;
 
-    Person(boolean woman, int months, double skill, int wantedChildren) {
+    Person(boolean woman, int months, double skill, int wantedChildren, boolean enterprising) {
+        this.enterprising   = enterprising;
         this.woman          = woman;
         this.months         = months;
         this.skill          = skill;

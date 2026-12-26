@@ -2,6 +2,9 @@ package de.bushnaq.abdalla.economy.people;
 
 /** All numbers of the model. One tick is one month, one unit of food feeds one adult for one month. */
 public final class PeopleParams {
+    /** slower, but shows in which step money or goods got lost */
+    public boolean auditEveryStep     = false;
+
     // people
     public int    adultAge            = 18;
     public int    retirementAge       = 65;
@@ -12,7 +15,7 @@ public final class PeopleParams {
     /** monthly chance that a couple that wants and can afford a child gets one */
     public double birthChance         = 0.04;
     /** a family can afford a child if food for all, including the child, costs less than this share of its income */
-    public double affordableFoodShare = 0.35;
+    public double affordableFoodShare = 0.4;
     public double marriageChance      = 0.03;
     /** spread of skills, a skilled worker produces and earns more */
     public double skillSpread         = 0.3;
@@ -56,11 +59,68 @@ public final class PeopleParams {
     /** firms keep money for this many months of wages, the rest goes to the owner */
     public double cashMonths          = 2;
 
+    // factories and banks
+    /** false: the businesses of the start exist forever and there are no banks */
+    public boolean factories             = true;
+    /** share of people who want to own a business, they save more */
+    public double  enterprisingShare     = 0.2;
+    public double  enterprisingSpendRate = 0.03;
+    /** monthly chance that an enterprising family with savings looks for a business */
+    public double  investChance          = 0.1;
+    /** comforts needed to build one job */
+    public double  buildingCost          = 12;
+    /** jobs that can be built in a month, for small and as part of large orders */
+    public double  slowestBuilding       = 0.5;
+    public double  buildingPace          = 0.1;
+    /** part of the buildings that wears out each month */
+    public double  wear                  = 0.005;
+    /** workers one owner can manage well, and how much output per worker falls beyond that */
+    public double  manageable            = 40;
+    public double  mismanagement         = 0.15;
+    public double  smallestStart         = 5;
+    public double  largestStart          = 30;
+    /** yearly profit that an investment must bring on top of the interest */
+    public double  riskPremium           = 0.05;
+    public int     banks                 = 3;
+    public double  bankFunds             = 100;
+    /** own funds a bank needs for every loan */
+    public double  bankFundsShare        = 0.1;
+    /** yearly interest if banks have plenty of money to lend, and what is added when they reach their limit */
+    public double  lowestInterest        = 0.03;
+    public double  scarcityInterest      = 0.09;
+    /** part of the interest that banks pay on to people with savings */
+    public double  saversShare           = 0.6;
+    /** share of all money that banks must hold as money not created by loans */
+    public double  reserves              = 0.5;
+    /** a workshop is only built if existing ones use this share of their jobs */
+    public double  busyShare             = 0.85;
+    /** jobs an enterprising family wants to save for, richer families spend like everybody else */
+    public double  savingGoal            = 15;
+    public int     loanMonths            = 120;
+    /** banks lend only this share of what a business is worth */
+    public double  maxLoanShare          = 0.7;
+
     // state
     public boolean foodAid            = true;
     public double  maxTax             = 0.4;
     /** the state wants to have money for this many months of food aid */
     public double  treasuryMonths     = 12;
+
+    // government that reacts to too much wealth in few hands
+    public boolean government            = true;
+    /** share of all wealth of the richest 1% above which the wealth tax goes up, and below which it goes down again */
+    public double  tooRich               = 0.3;
+    public double  richEnough            = 0.22;
+    /** yearly change of the wealth tax */
+    public double  wealthTaxStep         = 0.005;
+    public double  maxWealthTax          = 0.1;
+    /** wealth is only taxed above this many times the average */
+    public double  taxFreeWealth         = 5;
+    /** if this share of the people starves within a year, the others revolt */
+    public double  revoltShare           = 0.01;
+    public double  revoltTaxStep         = 0.03;
+    /** false: one family can run any number of businesses */
+    public boolean limitedAttention      = true;
 
     // start
     public int    startPeople         = 1000;

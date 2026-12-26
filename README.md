@@ -3,40 +3,28 @@
 A closed economy simulation in plain Java, without graphics. It is meant to become the economy of
 [mercator](https://github.com/kunterbunt2/mercator), but only once it is stable.
 
-## People and food (package `people`)
+Start with [FINDINGS.md](FINDINGS.md): what we learned, how stable the economy is and what is still weak.
 
-The current model. About 1000 people live in families, work, eat, marry, have children and die. 12 farms sell food,
-30 workshops sell comforts, and each business belongs to a family. The amount of money is constant and nobody gets more productive.
+## People, factories and banks (package `people`)
+
+The current model. 1000 to 1700 people live in families, work, eat, marry, have children and die. Nobody gets more productive.
 
 - Food comes first; only money that is not needed for food is spent on comforts.
-- A family has a child if it wants one, is well fed, has savings and can afford the food. This keeps the population stable.
 - Missed food makes people weak. After more than a month without food they can starve, but they recover if they eat again.
+- A family has a child if it wants one, is well fed, has savings and can afford the food.
 - Hungry people take any work on a farm, and farm workers get their food first.
 - Prices follow stock and customers who left empty-handed. Profitable businesses grow, which pushes prices down again.
-- Who cannot pay for food is helped by relatives, then by the state. The state only spends taxes, it cannot borrow or create money.
+- Enterprising families save, then buy or build a business with at least 30% own money. Buildings are made of comforts and wear out.
+- Banks create money by lending and remove it when loans are paid back. Their own funds and reserves limit them.
+- Who cannot pay wages or loans goes bankrupt. The business is auctioned or closed, and banks carry the loss.
+- The state pays food aid from taxes, and changes the wealth tax when the richest own too much or too little.
 
-Run all stress tests (economies, years) or follow a single economy (seed, years):
+Run it:
 
-    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain 24 200
-    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain trace 1 200
-
-Results:
-
-- 100 economies x 500 years: all survive, nobody starves, 1000 to 1788 people, 10.5% unemployment.
-- Start prices 4 times too high or low, or half of all jobs and stocks lost: 24 of 24 recover.
-- Half a harvest for a year: 24 of 24 recover, 2 deaths on average, 7 at worst.
-- 35 parameters, each 30% lower and 40% higher, 6 economies x 150 years: 67 of 70 changes are harmless. The others:
-  - Farms produce 30% less: food costs too much to raise children, and 5 of 6 populations slowly die out.
-  - Retirement at 45 instead of 65: all survive, but 138 people starve on average.
-  - Jobless people ask for *more* pay every month: all collapse, but that is nonsense input.
-
-Known weaknesses:
-
-- Unemployment is too high.
-- Without food aid the economy survives, but old people starve: nobody saves for old age.
-- Businesses change owners, but cannot be bought, built or closed. There are no banks.
-
-Lesson: prices or wages that rise fast but fall slowly ruin the economy, and so do farms that do not compete.
+    mvn compile
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain 16 150      # all stress tests: economies, years
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain debug 1 200 # one economy with alarms and charts
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain follow 1 20 # one business month by month
 
 ## First model (package `economy`)
 
@@ -75,11 +63,3 @@ The arguments are the number of seeds and the number of years.
   depression and does not recover within 100 years. Starting too low is harmless.
 - Some firms temporarily lose all their workers, up to 18 of 100 in the worst month seen.
 - Households are almost equally rich, own no firms directly, never die and are never born.
-
-## Next steps
-
-1. Factories people can buy, build and lose, together with bank loans.
-2. Luxuries and machines.
-3. Government beyond food aid, growing population, mild inflation.
-4. Several planets with traders, nations and war.
-5. The player.

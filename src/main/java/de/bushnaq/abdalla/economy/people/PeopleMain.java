@@ -1,11 +1,25 @@
 package de.bushnaq.abdalla.economy.people;
 
+import de.bushnaq.abdalla.economy.Report;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
-/** Usage: PeopleMain [seeds] [years], or PeopleMain trace [seed] [years] to print one economy every 5 years */
+/**
+ * Usage:
+ * <pre>
+ * PeopleMain [seeds] [years]                         all experiments
+ * PeopleMain trace [seed] [years]                    prints one economy every 5 years
+ * PeopleMain debug [seed] [years] [experiment]       alarms with their history, and a report with charts
+ * PeopleMain follow [seed] [business] [year] [years] one business month by month
+ * </pre>
+ */
 public final class PeopleMain {
     static final int EVENT_YEAR = 100;
 
@@ -16,7 +30,7 @@ public final class PeopleMain {
     }
 
     /** the first 50 years are only checked for survival, starvation is counted from the start */
-    record Run(int people, int fewest, int most, double unemployment, double worstYear, int starvedEarly, int starvedLater, int hungryMonths, double foodShare, double gini, double richest, double aided) {
+    record Run(int people, int fewest, int most, double unemployment, double worstYear, int starvedEarly, int starvedLater, int hungryMonths, double foodShare, double gini, double richest, double aided, double businesses, double loans, double built, double sold, double bankrupt, double bankFailures, double purchases, double quietestYear, double velocity, double hired) {
     }
 
     static final List<Experiment> EXPERIMENTS = List.of(//
@@ -26,13 +40,19 @@ public final class PeopleMain {
             new Experiment("prices, wages x4", p -> p.startPriceFactor = p.startWageFactor = 4), //
             new Experiment("no food aid", p -> p.foodAid = false), //
             new Experiment("half jobs+stock lost", p -> {}, e -> e.disaster(0.5), e -> {}), //
+            new Experiment("no factories, banks", p -> p.factories = false), //
+            new Experiment("no government", p -> p.government = false), //
+            new Experiment("tycoons, government", p -> p.limitedAttention = false), //
+            new Experiment("tycoons, no governm.", p -> p.limitedAttention = p.government = false), //
+            new Experiment("half businesses gone", p -> {}, e -> e.crash(0.5), e -> {}), //
+            new Experiment("no loans for 1 year", p -> {}, e -> e.setLending(false), e -> e.setLending(true)), //
             new Experiment("half harvest, 1 year", p -> {}, e -> e.setHarvest(0.5), e -> e.setHarvest(1)));
 
     static Run run(Experiment x, int seed, int years) {
         PeopleParams p = new PeopleParams();
         x.setup.accept(p);
         PeopleEconomy e       = new PeopleEconomy(p, seed);
-        double        jobless = 0, worst = 0, year = 0, food = 0, gini = 0, rich = 0, aided = 0;
+        double        jobless = 0, worst = 0, year = 0, food = 0, gini = 0, rich = 0, aided = 0, count = 0, loans = 0, built = 0, sold = 0, bankrupt = 0, failures = 0, purchases = 0, bought = 0, quietest = Double.MAX_VALUE, velocity = 0, hired = 0;
         int           early   = 0, later = 0, hungry = 0, few = Integer.MAX_VALUE, most = 0, n = 0;
         PeopleStats   s       = null;
         for (int m = 0; m < years * 12; m++) {
@@ -54,41 +74,137 @@ public final class PeopleMain {
                 gini += s.gini();
                 rich += s.richest();
                 aided += s.aided();
+                count += s.businesses();
+                loans += s.loans() / s.money();
+                built += s.built();
+                sold += s.sold();
+                bankrupt += s.bankruptcies() + s.closed();
+                failures += s.bankFailures();
+                purchases += (double) s.purchases() / s.people();
+                bought += (double) s.purchases() / s.people();
+                velocity += s.velocity();
+                hired += (double) s.hired() / s.people();
                 year += s.unemployment();
                 if (m % 12 == 11) {
-                    worst = Math.max(worst, year / 12);
+                    worst    = Math.max(worst, year / 12);
+                    quietest = Math.min(quietest, bought / 12);
+                    bought   = 0;
                     year  = 0;
                 }
             }
             if (s.people() < 50)
                 break;
         }
-        return new Run(s.people(), few, most, jobless / n, worst, early, later, hungry, food / n, gini / n, rich / n, aided / n);
+        return new Run(s.people(), few, most, jobless / n, worst, early, later, hungry, food / n, gini / n, rich / n, aided / n, count / n, loans / n, 12 * built / n, 12 * sold / n, 12 * bankrupt / n, failures, purchases / n, quietest, velocity / n, 12 * hired / n);
     }
 
-    public static void main(String[] args) {
+    private static Experiment find(String name) {
+        return EXPERIMENTS.stream().filter(x -> x.name.equals(name)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("unknown experiment, use one of " + EXPERIMENTS.stream().map(Experiment::name).toList()));
+    }
+
+    /** runs one economy exactly like {@link #run} and shows every month to the observer */
+    static PeopleEconomy watch(Experiment x, int seed, int years, BiConsumer<PeopleEconomy, PeopleStats> observer) {
+        PeopleParams p = new PeopleParams();
+        x.setup.accept(p);
+        PeopleEconomy e = new PeopleEconomy(p, seed);
+        for (int m = 0; m < years * 12; m++) {
+            if (m == EVENT_YEAR * 12)
+                x.event.accept(e);
+            if (m == EVENT_YEAR * 12 + 12)
+                x.eventEnd.accept(e);
+            PeopleStats s = e.advanceMonth();
+            observer.accept(e, s);
+            if (s.people() < 50)
+                break;
+        }
+        return e;
+    }
+
+    static void debug(Experiment x, int seed, int years, Path folder) throws IOException {
+        List<PeopleStats>   h      = new ArrayList<>();
+        PeopleEconomy       e      = watch(x, seed, years, (o, s) -> h.add(s));
+        List<Journal.Event> events = e.journal().events();
+        List<Journal.Event> alarms = events.stream().filter(Journal.Event::alarm).toList();
+        System.out.println(x.name + ", seed " + seed + ", " + h.size() / 12 + " years: " + events.size() + " events, " + alarms.size() + " alarms");
+        for (Journal.Event a : alarms) {
+            System.out.println("\n" + a);
+            List<Journal.Event> before = e.journal().before(a, 12);
+            if (before.size() > 10)
+                System.out.println("    ... " + (before.size() - 10) + " earlier events in this year");
+            for (Journal.Event b : before.subList(Math.max(0, before.size() - 10), before.size()))
+                System.out.println("    " + b);
+        }
+        String name = x.name.replaceAll("[^a-zA-Z0-9]+", "-") + "-seed-" + seed;
+        Path   file = folder.resolve(name + ".html");
+        Report.write(file, "Economy '" + x.name + "', seed " + seed, List.of(//
+                Report.Series.of("People", "", h, PeopleStats::people), //
+                Report.Series.of("People who missed food", "", h, PeopleStats::hungry), //
+                Report.Series.of("Unemployment", "%", h, s -> 100 * s.unemployment()), //
+                Report.Series.of("Food price", "", h, PeopleStats::foodPrice), //
+                Report.Series.of("Months of food a monthly wage buys", "", h, s -> s.wage() / s.foodPrice()), //
+                Report.Series.of("Purchases per person and month", "", h, s -> (double) s.purchases() / s.people()), //
+                Report.Series.of("How often money changes hands per year", "", h, PeopleStats::velocity), //
+                Report.Series.of("Comforts per person and month", "", h, s -> s.comforts() / s.people()), //
+                Report.Series.of("Wealth of the richest 1%", "%", h, s -> 100 * s.richest()), //
+                Report.Series.of("Wealth tax", "%", h, s -> 100 * s.wealthTax()), //
+                Report.Series.of("People who need food aid", "%", h, s -> 100 * s.aided()), //
+                Report.Series.of("Businesses", "", h, PeopleStats::businesses), //
+                Report.Series.of("Loans compared to all money", "%", h, s -> 100 * s.loans() / s.money()), //
+                Report.Series.of("Businesses closed or bankrupt per month", "", h, s -> s.closed() + s.bankruptcies())), //
+                events.stream().map(v -> new Report.Mark(v.month(), v.alarm(), v.text())).toList());
+        System.out.println("\nReport: " + file.toAbsolutePath());
+    }
+
+    private static void follow(int seed, int business, int from, int years) {
+        watch(EXPERIMENTS.getFirst(), seed, from + years, (e, s) -> {
+            int    month = e.journal().month() - 1;
+            String line  = month < from * 12 ? null : e.describe(business);
+            if (line != null)
+                System.out.printf("y%d m%-2d %s%n", month / 12, month % 12 + 1, line);
+        }).journal().events().stream().filter(v -> v.text().matches("(farm|workshop) " + business + " .*")).forEach(System.out::println);
+    }
+
+    private static int number(String[] args, int i, int otherwise) {
+        return args.length > i ? Integer.parseInt(args[i]) : otherwise;
+    }
+
+    public static void main(String[] args) throws IOException {
+        if (args.length > 0 && args[0].equals("debug")) {
+            debug(args.length > 3 ? find(args[3]) : EXPERIMENTS.getFirst(), number(args, 1, 1), number(args, 2, 200), Path.of("reports"));
+            return;
+        }
+        if (args.length > 0 && args[0].equals("follow")) {
+            follow(number(args, 1, 1), number(args, 2, 20), number(args, 3, 0), number(args, 4, 5));
+            return;
+        }
         if (args.length > 0 && args[0].equals("trace")) {
             PeopleEconomy e = new PeopleEconomy(new PeopleParams(), args.length > 1 ? Integer.parseInt(args[1]) : 1);
             int           years = args.length > 2 ? Integer.parseInt(args[2]) : 200;
             for (int m = 0; m < years * 12; m++) {
                 PeopleStats s = e.advanceMonth();
                 if (m % 60 == 0 || m < 24)
-                    System.out.printf(Locale.ROOT, "y%5.1f people %5d jobless %4.1f%% hungry %3d starved %2d births %2d deaths %2d food %.3f wage %.2f foodshare %.2f comforts %.0f aided %.2f tax %.2f gini %.2f idle %d%n", m / 12.0,
-                            s.people(), 100 * s.unemployment(), s.hungry(), s.starved(), s.births(), s.deaths(), s.foodPrice(), s.wage(), s.foodShare(), s.comforts(), s.aided(), s.tax(), s.gini(), s.idleBusinesses());
+                    System.out.printf(Locale.ROOT, "y%5.1f people %5d jobless %4.1f%% hungry %3d starved %2d births %2d deaths %2d food %.3f wage %.2f foodshare %.2f comforts %.0f aided %.2f tax %.2f gini %.2f top1 %.2f idle %d | businesses %d loans %.0f money %.0f built %d sold %d bankrupt %d closed %d%n", m / 12.0,
+                            s.people(), 100 * s.unemployment(), s.hungry(), s.starved(), s.births(), s.deaths(), s.foodPrice(), s.wage(), s.foodShare(), s.comforts(), s.aided(), s.tax(), s.gini(), s.richest(), s.idleBusinesses(),
+                            s.businesses(), s.loans(), s.money(), s.built(), s.sold(), s.bankruptcies(), s.closed());
             }
             return;
         }
         int seeds = args.length > 0 ? Integer.parseInt(args[0]) : 20;
         int years = args.length > 1 ? Integer.parseInt(args[1]) : 200;
         System.out.println(seeds + " economies each, " + years + " years. Averages and worst cases of all runs, from year 50 unless noted.");
-        System.out.println("experiment            survived  people min-max   jobless  worst year  starved before/after y50 (worst)  hungry   food%  gini  top1%  aided");
+        System.out.println("experiment            survived  people min-max   jobless  worst year  starved before/after y50 (worst)  hungry   food%  gini  top1%  aided | businesses  loans/money  per year: built  sold  failed  bank failures | purchases/person/month: average  quietest year  money turnover/year  new jobs/person/year");
         for (Experiment x : EXPERIMENTS) {
             List<Run> r = IntStream.rangeClosed(1, seeds).parallel().mapToObj(i -> run(x, i, years)).toList();
-            System.out.printf(Locale.ROOT, "%-21s %4d/%-4d %6d-%-6d %7.1f%% %9.1f%% %10.1f / %-8.1f (%d) %12.1f %6.0f%% %6.2f %5.0f%% %5.1f%%%n", x.name, r.stream().filter(a -> a.people >= 250).count(), seeds,
+            System.out.printf(Locale.ROOT, "%-21s %4d/%-4d %6d-%-6d %7.1f%% %9.1f%% %10.1f / %-8.1f (%d) %12.1f %6.0f%% %6.2f %5.0f%% %5.1f%% | %10.0f %11.0f%% %15.1f %5.1f %7.1f %14.1f | %32.2f %14.2f %20.1f %21.2f%n", x.name, r.stream().filter(a -> a.people >= 250).count(), seeds,
                     r.stream().mapToInt(Run::fewest).min().orElse(0), r.stream().mapToInt(Run::most).max().orElse(0), 100 * r.stream().mapToDouble(Run::unemployment).average().orElse(0),
                     100 * r.stream().mapToDouble(Run::worstYear).max().orElse(0), r.stream().mapToInt(Run::starvedEarly).average().orElse(0), r.stream().mapToInt(Run::starvedLater).average().orElse(0),
                     r.stream().mapToInt(a -> a.starvedEarly + a.starvedLater).max().orElse(0), r.stream().mapToInt(Run::hungryMonths).average().orElse(0), 100 * r.stream().mapToDouble(Run::foodShare).average().orElse(0),
-                    r.stream().mapToDouble(Run::gini).average().orElse(0), 100 * r.stream().mapToDouble(Run::richest).average().orElse(0), 100 * r.stream().mapToDouble(Run::aided).average().orElse(0));
+                    r.stream().mapToDouble(Run::gini).average().orElse(0), 100 * r.stream().mapToDouble(Run::richest).average().orElse(0), 100 * r.stream().mapToDouble(Run::aided).average().orElse(0),
+                    r.stream().mapToDouble(Run::businesses).average().orElse(0), 100 * r.stream().mapToDouble(Run::loans).average().orElse(0), r.stream().mapToDouble(Run::built).average().orElse(0),
+                    r.stream().mapToDouble(Run::sold).average().orElse(0), r.stream().mapToDouble(Run::bankrupt).average().orElse(0), r.stream().mapToDouble(Run::bankFailures).average().orElse(0),
+                    r.stream().mapToDouble(Run::purchases).average().orElse(0), r.stream().mapToDouble(Run::quietestYear).min().orElse(0), r.stream().mapToDouble(Run::velocity).average().orElse(0),
+                    r.stream().mapToDouble(Run::hired).average().orElse(0));
         }
     }
 }

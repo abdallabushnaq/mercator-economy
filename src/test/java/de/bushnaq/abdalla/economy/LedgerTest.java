@@ -37,4 +37,18 @@ class LedgerTest {
         assertEquals(6, seller.goods());
         ledger.audit();
     }
+
+    @Test
+    void loansCreateMoneyAndRepayingRemovesIt() {
+        Ledger  ledger = new Ledger();
+        Account a      = ledger.open("a", 10, 0);
+        ledger.lend(a, 5);
+        ledger.audit();
+        assertEquals(15, ledger.money());
+        ledger.repay(a, 5);
+        ledger.audit();
+        assertEquals(10, ledger.money());
+        assertEquals(0, ledger.credit());
+        assertThrows(IllegalStateException.class, () -> ledger.repay(a, 1));
+    }
 }

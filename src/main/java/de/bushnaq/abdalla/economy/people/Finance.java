@@ -1,0 +1,424 @@
+package de.bushnaq.abdalla.economy.people;
+
+import de.bushnaq.abdalla.economy.Ledger;
+import de.bushnaq.abdalla.economy.people.Bank.Loan;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Buildings, banks and the trade with whole businesses. Enterprising families save until they can pay a part of a business
+ * themselves and borrow the rest. A loan creates money, paying it back removes it again.
+ */
+final class Finance {
+    private static final double UNIT = Ledger.UNIT;
+
+    final List<Bank>            banks   = new ArrayList<>();
+    private final PeopleEconomy e;
+    /** price of the comforts that buildings are made of */
+    double                      material = 1.2;
+    private final PeopleParams  p;
+    boolean                     lending = true;
+    /** yearly interest on all loans, follows how much of the possible lending is used */
+    double                      interest;
+    private double              forSavers;
+
+    // counted during one month
+    int bankruptcies, built, closed, rescues, sold;
+
+    Finance(PeopleEconomy economy) {
+        e = economy;
+        p = economy.p;
+        interest = p.lowestInterest;
+        for (int i = 0; i < p.banks; i++) {
+            Bank b = new Bank(e.ledger.open("bank " + i, Math.round(p.bankFunds * UNIT), 0));
+            b.owner = e.enterprisingFamily();
+            banks.add(b);
+        }
+    }
+
+    void startMonth() {
+        bankruptcies = built = closed = rescues = sold = 0;
+        double sum = 0, n = 0;
+        for (Business b : e.businesses)
+            if (!b.farm) {
+                sum += b.price * b.staff.size();
+                n += b.staff.size();
+            }
+        if (n > 0)
+            material = sum / n;
+        double used = Math.clamp(e.ledger.credit() / (double) mostLoans(), 0, 1);
+        interest += 0.1 * (p.lowestInterest + p.scarcityInterest * used * used - interest);
+    }
+
+    /** the original money must cover the reserves for all money */
+    private long mostLoans() {
+        return (long) ((e.ledger.money() - e.ledger.credit()) * (1 / p.reserves - 1));
+    }
+
+    // ---------------------------------------------------------------- one month of a business
+
+    /** repairs and new buildings, bought from the workshops */
+    void maintain(List<Business> workshops) {
+        for (Business b : List.copyOf(e.businesses)) {
+            if (b.buildings >= 1)
+                b.busy += 0.08 * (Math.min(1, b.labour() / b.buildings) - b.busy);
+            double lost = b.buildings * p.wear;
+            b.buildings -= lost;
+            // repairs only if the work is worth it
+            if (b.profit > 0 || b.months < 24)
+                b.ordered += Math.min(lost, Math.max(0, b.labour() * 1.1 - b.buildings));
+            expand(b);
+            if (b.ordered <= 1e-6)
+                continue;
+            long before = b.account.money();
+            long budget = b.buildings < 1 ? before : Math.max(0, before - Math.round(b.wage * b.labour() * UNIT / 2));
+            long got    = e.buy(b.material, b.account, workshops, Math.round(Math.min(b.ordered, Math.max(p.slowestBuilding, p.buildingPace * (b.ordered + b.buildings))) * p.buildingCost * UNIT), budget, 5, false);
+            e.ledger.consume(b.material, got);
+            double jobs = got / UNIT / p.buildingCost;
+            b.buildings += jobs;
+            b.ordered = Math.max(0, b.ordered - jobs);
+            b.repairs += (before - b.account.money()) / UNIT;
+        }
+    }
+
+    /** yearly profit of one more job, compared to what it costs */
+    private double returnOn(Business b) {
+        double job = p.buildingCost * material;
+        double out = b.price * (b.farm ? p.farmOutput : e.marginalOutput(b, Math.max(1, b.labour())));
+        return 12 * (0.9 * out - b.wage) / job - 12 * p.wear;
+    }
+
+    private double requiredYield() {
+        return interest + p.riskPremium;
+    }
+
+    private void expand(Business b) {
+        if (b.farm && b.buildings > 0.95 * p.landPerFarm || b.ordered > 0.05 * b.buildings || b.buildings < 1 || Math.min(b.busy, b.labour() / b.buildings) < 0.9 || b.profit <= 0 || returnOn(b) < requiredYield())
+            return;
+        double jobs = Math.max(1, 0.1 * b.buildings);
+        if (b.farm)
+            jobs = Math.min(jobs, p.landPerFarm - b.buildings);
+        long   cost = Math.round(jobs * p.buildingCost * material * UNIT);
+        long   own  = Math.max(0, b.account.money() - Math.round(b.wage * b.labour() * UNIT));
+        if (own < cost)
+            borrow(b, Math.min(cost - own, credit(b, value(b) + cost / UNIT)));
+        if (own + 1 >= cost || b.account.money() - Math.round(b.wage * b.labour() * UNIT) >= cost * 0.9)
+            b.ordered += jobs;
+    }
+
+    /** what a business can still borrow if it is worth this much */
+    private long credit(Business b, double value) {
+        double byValue  = p.maxLoanShare * value - b.debt() / UNIT;
+        // profit must cover interest and repayment
+        double byProfit = Math.max(0, b.profit / 1.25 - payment(b.debt() / UNIT)) / payment(1);
+        return Math.round(Math.max(0, Math.min(byValue, byProfit)) * UNIT);
+    }
+
+    private double payment(double loan) {
+        return loan * (1.0 / p.loanMonths + interest / 12);
+    }
+
+    /** @return false if no bank lends this much */
+    boolean borrow(Business b, long amount) {
+        if (!lending || amount < UNIT / 100 || e.ledger.credit() + amount > mostLoans())
+            return false;
+        int first = e.random.nextInt(banks.size());
+        for (int i = 0; i < banks.size(); i++) {
+            Bank bank = banks.get((first + i) % banks.size());
+            if ((bank.lent() + amount) * p.bankFundsShare > bank.account.money())
+                continue;
+            Loan loan = new Loan(bank, amount, p.loanMonths);
+            e.ledger.lend(b.account, amount);
+            bank.loans.add(loan);
+            b.loans.add(loan);
+            return true;
+        }
+        return false;
+    }
+
+    /** money that must stay in the business */
+    double reserved(Business b) {
+        return b.ordered * p.buildingCost * material + 3 * payment(b.debt() / UNIT);
+    }
+
+    void payLoans() {
+        for (Business b : List.copyOf(e.businesses)) {
+            boolean late = false;
+            for (Loan l : List.copyOf(b.loans)) {
+                long due = Math.min(b.account.money(), (long) (l.open * interest / 12));
+                e.ledger.pay(b.account, l.bank.account, due);
+                forSavers += due * p.saversShare;
+                b.costs += due / UNIT;
+                long part = Math.min(l.open, l.part);
+                late |= b.account.money() < part;
+                part = Math.min(part, b.account.money());
+                e.ledger.repay(b.account, part);
+                l.open -= part;
+                if (l.open == 0) {
+                    l.bank.loans.remove(l);
+                    b.loans.remove(l);
+                }
+            }
+            b.late   = late ? b.late + 1 : 0;
+            b.empty  = b.staff.isEmpty() ? b.empty + 1 : 0;
+            b.profit += 0.1 * (b.income - b.costs - b.buildings * p.wear * p.buildingCost * material - b.profit);
+            b.income = b.costs = b.repairs = 0;
+            b.months++;
+            if (b.late > 0 && b.profit > 0) {
+                // an owner who believes in the business helps out
+                long help = Math.clamp(Math.round(3 * payment(b.debt() / UNIT) * UNIT), 0, Math.max(0, e.free(b.owner)));
+                e.ledger.pay(b.owner.account, b.account, help);
+            }
+            if (b.late >= 6)
+                bankrupt(b);
+            else if (b.empty >= 12)
+                close(b, "no staff for a year");
+        }
+    }
+
+    // ---------------------------------------------------------------- the end of a business
+
+    /** the creditors sell the business to the highest bidder, the owner gets what is left after the loans */
+    void bankrupt(Business b) {
+        bankruptcies++;
+        e.journal.add("%s is bankrupt: debt %.0f, cash %.0f, profit %.2f, %d workers, %s", b.name(), b.debt() / UNIT, b.account.money() / UNIT, b.profit, b.staff.size(), b.why);
+        Family best = null;
+        long   bid  = 0;
+        long   top  = Math.round(0.8 * buildingValue(b) * UNIT);
+        for (int i = 0; i < 20; i++) {
+            Family f     = e.families.get(e.random.nextInt(e.families.size()));
+            long   offer = Math.min(top, e.free(f) - Math.round(2 * b.wage * UNIT));
+            if (f != b.owner && f.enterprising() && offer > bid && e.random.nextDouble() < attention(f)) {
+                best = f;
+                bid  = offer;
+            }
+        }
+        if (best == null || bid < top / 4) {
+            close(b, "bankrupt and nobody wants it");
+            return;
+        }
+        e.ledger.pay(best.account, b.account, bid);
+        settle(b);
+        e.ledger.pay(b.account, b.owner.account, b.account.money());
+        e.setOwner(b, best);
+        e.journal.add("%s is auctioned for %.0f", b.name(), bid / UNIT);
+        e.ledger.pay(best.account, b.account, Math.clamp(Math.round(b.wage * b.labour() * UNIT), 0, Math.max(0, e.free(best))));
+        b.late   = b.empty = b.months = 0;
+        b.profit = 0;
+    }
+
+    void close(Business b, String reason) {
+        closed++;
+        e.journal.add("%s closes: %s", b.name(), reason);
+        for (Person w : List.copyOf(b.staff))
+            e.dismiss(w);
+        // the stock is sold cheaply to a competitor
+        Business buyer = null;
+        for (Business o : e.businesses)
+            if (o != b && o.farm == b.farm && (buyer == null || o.account.money() > buyer.account.money()))
+                buyer = o;
+        if (buyer != null) {
+            long amount = Math.min(b.account.goods(), (long) (buyer.account.money() / 4 / (0.5 * buyer.price)));
+            e.ledger.trade(b.account, buyer.account, amount, (long) (amount * 0.5 * buyer.price));
+        }
+        e.ledger.consume(b.account, b.account.goods());
+        settle(b);
+        e.ledger.pay(b.account, b.owner.account, b.account.money());
+        b.owner.businesses.remove(b);
+        e.businesses.remove(b);
+        e.ledger.close(b.account);
+        e.ledger.close(b.material);
+    }
+
+    /** pays back as much as possible, the rest is a loss of the banks */
+    private void settle(Business b) {
+        for (Loan l : List.copyOf(b.loans)) {
+            long paid = Math.min(l.open, b.account.money());
+            e.ledger.repay(b.account, paid);
+            long loss = l.open - paid;
+            long own  = Math.min(loss, l.bank.account.money());
+            e.ledger.writeOff(l.bank.account, own);
+            if (loss > own)
+                customersPay(loss - own);
+            l.bank.loans.remove(l);
+        }
+        b.loans.clear();
+    }
+
+    /** a failed bank cannot return all deposits, so every family loses the same share of its money */
+    private void customersPay(long loss) {
+        rescues++;
+        e.journal.add("a bank fails, its customers lose %.0f", loss / UNIT);
+        long all = 0;
+        for (Family f : e.families)
+            all += f.account.money();
+        double share = Math.min(1, (double) loss / all);
+        for (Family f : e.families) {
+            long part = Math.min(loss, (long) Math.ceil(f.account.money() * share));
+            part = Math.min(part, f.account.money());
+            e.ledger.writeOff(f.account, part);
+            loss -= part;
+        }
+        if (loss > 0)
+            throw new IllegalStateException("bank losses are larger than all deposits");
+    }
+
+    // ---------------------------------------------------------------- buying and building
+
+    /** what the buildings would cost today */
+    double buildingValue(Business b) {
+        return b.buildings * p.buildingCost * material;
+    }
+
+    /** without cash and loans */
+    double value(Business b) {
+        double earns = 12 * b.profit / requiredYield();
+        return Math.clamp(earns, 0.3 * buildingValue(b), 2 * buildingValue(b) + 1e-6);
+    }
+
+    /** part of the business that belongs to the owner */
+    double equity(Business b) {
+        return Math.max(0, value(b) + (b.account.money() - b.debt()) / UNIT);
+    }
+
+    void banksPayOwners() {
+        paySavers();
+        for (Bank b : banks) {
+            long extra = b.account.money() - Math.max(Math.round(p.bankFunds * UNIT), Math.round(1.5 * p.bankFundsShare * b.lent()));
+            if (extra > 0)
+                e.payIncome(b.account, b.owner, extra / 12);
+            if (b.account.money() < p.bankFunds * UNIT / 4) {
+                // somebody rich gets the bank for new funds
+                Family best = b.owner;
+                for (int i = 0; i < 20; i++) {
+                    Family f = e.families.get(e.random.nextInt(e.families.size()));
+                    if (e.free(f) > e.free(best))
+                        best = f;
+                }
+                long funds = e.free(best) / 4;
+                if (funds > 0) {
+                    e.ledger.pay(best.account, b.account, funds);
+                    b.owner = best;
+                    e.journal.add("a bank is saved by a rich family with %.0f", funds / UNIT);
+                }
+            }
+        }
+    }
+
+    /** everybody gets interest in proportion to the savings */
+    private void paySavers() {
+        long all = 0;
+        for (Family f : e.families)
+            all += Math.max(0, e.free(f));
+        for (Bank b : banks) {
+            long pot = (long) Math.min(forSavers / banks.size(), b.account.money() / 10);
+            if (all > 0)
+                for (Family f : e.families)
+                    e.payIncome(b.account, f, (long) (pot * (Math.max(0, e.free(f)) / (double) (all + 1))));
+        }
+        forSavers = 0;
+    }
+
+    /** own money needed for a business of the size a family dreams of */
+    double savingGoal() {
+        return p.savingGoal * jobCost() * (1 - p.maxLoanShare);
+    }
+
+    void invest() {
+        // who needs money for food, or has nobody to follow, sells
+        List<Business> offers = new ArrayList<>();
+        for (Business b : e.businesses) {
+            boolean old = b.owner.members.stream().noneMatch(m -> m.age() < p.retirementAge && m.age() >= p.adultAge);
+            if (b.profit > 0 && equity(b) > 0 && (e.free(b.owner) < 0 || old && e.random.nextInt(60) == 0))
+                offers.add(b);
+        }
+        double jobs = 0, busy = 0, planned = 0, shopYield = 0, farmYield = 0;
+        int    farms = 0;
+        for (Business b : e.businesses)
+            if (b.farm) {
+                farms++;
+                farmYield += returnOn(b);
+            } else {
+                jobs += b.buildings;
+                busy += b.labour();
+                planned += b.ordered;
+                shopYield += returnOn(b) * b.staff.size() / Math.max(1, b.buildings);
+            }
+        int workshops = e.businesses.size() - farms;
+        shopYield     = workshops == 0 ? 1 : shopYield / workshops;
+        farmYield = farms == 0 ? 1 : farmYield / farms;
+        for (Family f : List.copyOf(e.families)) {
+            if (!f.enterprising() || e.free(f) <= 0 || e.random.nextDouble() > p.investChance * attention(f))
+                continue;
+            if (!offers.isEmpty()) {
+                Business b = offers.get(e.random.nextInt(offers.size()));
+                if (buyBusiness(f, b)) {
+                    offers.remove(b);
+                    continue;
+                }
+            }
+            double affordable = 0.8 * e.free(f) / UNIT / (1 - p.maxLoanShare) / jobCost();
+            if (farms < p.farms && farmYield > requiredYield()) {
+                if (affordable >= p.smallestStart && build(f, true, Math.min(p.landPerFarm, affordable)))
+                    farms++;
+            } else if (shopYield > requiredYield() && planned < 0.05 * jobs + 5 && busy > p.busyShare * jobs) {
+                double size       = Math.min(p.largestStart, affordable);
+                if (size >= p.smallestStart && build(f, false, size))
+                    planned += size;
+            }
+        }
+    }
+
+    /** who already runs businesses has less time for another one */
+    private double attention(Family f) {
+        double n = p.limitedAttention ? f.businesses.size() : 0;
+        return 1 / (1 + n * n);
+    }
+
+    private double jobCost() {
+        return 1.1 * p.buildingCost * material + 2 * e.averageWage();
+    }
+
+    private boolean buyBusiness(Family f, Business b) {
+        if (f == b.owner)
+            return false;
+        long price = Math.round(equity(b) * UNIT);
+        long own   = Math.min(price, e.free(f) * 8 / 10);
+        long loan  = price - own;
+        if (loan > credit(b, value(b)) || loan > 0 && !borrow(b, loan))
+            return false;
+        // the loan stays with the business that was bought
+        e.ledger.pay(b.account, b.owner.account, loan);
+        e.ledger.pay(f.account, b.owner.account, own);
+        e.setOwner(b, f);
+        sold++;
+        e.journal.add("%s is sold for %.0f, %.0f of it borrowed", b.name(), price / UNIT, loan / UNIT);
+        return true;
+    }
+
+    private boolean build(Family f, boolean farm, double jobs) {
+        long     cost = Math.round(jobs * jobCost() * UNIT);
+        long     own  = Math.min(cost, e.free(f) * 8 / 10);
+        long     loan = cost - own;
+        if (loan > p.maxLoanShare * cost + 10)
+            return false;
+        Business b = e.newBusiness(farm, 0, 0);
+        b.owner = f;
+        if (loan > 0 && !borrow(b, loan)) {
+            e.ledger.close(b.account);
+            e.ledger.close(b.material);
+            return false;
+        }
+        e.ledger.pay(f.account, b.account, own);
+        f.businesses.add(b);
+        e.businesses.add(b);
+        b.wage          = e.averageWage();
+        b.price         = farm ? e.foodPrice : material;
+        b.expectedSales = farm ? jobs * p.farmOutput * 0.8 : jobs * 0.8;
+        b.ordered       = jobs;
+        built++;
+        e.journal.add("%s is founded with %.0f jobs for %.0f, %.0f of it borrowed", b.name(), jobs, cost / UNIT, loan / UNIT);
+        return true;
+    }
+}
