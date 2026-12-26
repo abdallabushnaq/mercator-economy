@@ -199,6 +199,7 @@ final class WorldStress {
             without("ships with many sellers", p -> p.manySuppliers = false), //
             without("fast ships (100 days)", p -> p.longestTravel = 100), //
             without("different skills", p -> p.skillSpread = 0), //
+            without("fields that stay", p -> p.fieldsStay = false), //
             without("harvest in the price", p -> p.harvestInPrice = false), //
             without("families at the start", p -> p.startFamilies = false), //
             without("families, food aid", p -> p.startFamilies = p.foodAid = false));
@@ -284,6 +285,11 @@ final class WorldStress {
                 System.out.printf(Locale.ROOT, "  %-28s %18.2f %10.2f   difference %8.2f +- %.2f %s%n", m.name, mean(a), mean(b), diff, error, Math.abs(diff) > 2 * error ? "<-- more than chance" : "");
             }
         }
+    }
+
+    /** @return what switches this rule off */
+    static java.util.function.Consumer<PeopleParams> without(String rule) {
+        return WITHOUT.stream().filter(x -> x.name.equals(rule)).findFirst().orElseThrow(() -> new IllegalArgumentException("unknown rule " + rule)).setup;
     }
 
     /** every famine with more than 10 dead in the hard round and what its place looked like, from 24 months before to 12 months after the first death */

@@ -256,9 +256,11 @@ public final class PeopleMain {
                 System.out.printf("world %d, %s, years %d to %d, %s", i / 2 + 1, i % 2 == 0 ? "comforts" : "luxury", from, from + years, found.get(i / 2)[i % 2]);
             return;
         }
-        // worlds, years
+        // worlds, years, name of a rule to switch off
         if (args.length > 0 && args[0].equals("famines")) {
-            List<FamineWatch> all = WorldStress.famines(Integer.parseInt(args[1]), Integer.parseInt(args[2]), p -> {}, true);
+            List<FamineWatch> all = WorldStress.famines(number(args, 1, 4), number(args, 2, 80), args.length > 3 ? WorldStress.without(args[3]) : p -> {}, true);
+            if (all.stream().flatMap(w -> w.famines.stream()).noneMatch(f -> f.dead > 10))
+                System.out.println("no famine with more than 10 dead in " + all.size() + " hard worlds");
             for (int i = 0; i < all.size(); i++)
                 for (FamineWatch.Famine f : all.get(i).famines)
                     if (f.dead > 10) {

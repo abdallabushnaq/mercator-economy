@@ -22,6 +22,10 @@ final class Finance {
     /** yearly interest on all loans, follows how much of the possible lending is used */
     double                      interest;
     private double              forSavers;
+    /** land of closed farms that nobody owns, in the workers it has room for */
+    double                      freeFields;
+    /** since the start */
+    double                      fieldsSold;
 
     // counted during one month
     int bankruptcies, built, closed, rescues, sold, takeovers;
@@ -63,6 +67,8 @@ final class Finance {
 
     /** repairs and new buildings, bought from the workshops */
     void maintain(List<Business> workshops) {
+        // fields that nobody works on go wild
+        freeFields *= 1 - p.wear;
         for (Business b : List.copyOf(e.businesses)) {
             if (b.buildings >= 1)
                 b.busy += 0.08 * (Math.min(1, b.labour() / b.buildings) - b.busy);
@@ -100,8 +106,13 @@ final class Finance {
         if (b.trader != null || b.farm && b.buildings > 0.95 * p.landPerFarm || b.ordered > 0.05 * b.buildings || b.buildings < 1 || Math.min(b.busy, b.labour() / b.buildings) < 0.9 || b.profit <= 0 || returnOn(b) < requiredYield())
             return;
         double jobs = Math.max(1, 0.1 * b.buildings);
-        if (b.farm)
+        if (b.farm) {
             jobs = Math.min(jobs, p.landPerFarm - b.buildings);
+            if (freeFields > 0) {
+                buyFields(b, jobs);
+                return;
+            }
+        }
         long   cost = Math.round(jobs * p.buildingCost * material * UNIT);
         long   own  = Math.max(0, b.account.money() - Math.round(b.wage * b.labour() * UNIT));
         if (own < cost) {
@@ -110,6 +121,22 @@ final class Finance {
         }
         if (own + 1 >= cost || b.account.money() - Math.round(b.wage * b.labour() * UNIT) >= cost * 0.9)
             b.ordered += jobs;
+    }
+
+    private double fieldPrice() {
+        return p.fieldPrice * p.buildingCost * material;
+    }
+
+    /** fields without a farmer belong to the state, the farm pays with money it does not need for wages */
+    private void buyFields(Business b, double most) {
+        double cash   = b.account.money() / UNIT - b.wage * b.labour();
+        double fields = Math.min(Math.min(most, freeFields), cash / fieldPrice());
+        if (fields <= 0)
+            return;
+        e.ledger.pay(b.account, e.state, Math.round(fields * fieldPrice() * UNIT));
+        b.buildings += fields;
+        freeFields -= fields;
+        fieldsSold += fields;
     }
 
     /** what a business can still borrow if it is worth this much */
@@ -259,6 +286,8 @@ final class Finance {
         b.cancelShares();
         b.owner.businesses.remove(b);
         e.businesses.remove(b);
+        if (b.farm && p.fieldsStay)
+            freeFields += b.buildings;
         b.closed = true;
         e.ledger.close(b.account);
         e.ledger.close(b.material);
@@ -407,13 +436,15 @@ final class Finance {
             }
             double affordable = 0.8 * e.free(f) / UNIT / (1 - p.maxLoanShare) / jobCost();
             if (farms < p.farms && farmYield > requiredYield()) {
-                if (affordable >= p.smallestStart && build(f, true, Math.min(p.landPerFarm, affordable)))
+                // fields that are already there are cheaper than new ones
+                double cheap = Math.min(Math.min(p.landPerFarm, freeFields), 0.8 * e.free(f) / UNIT / (1 - p.maxLoanShare) / (fieldPrice() + 2 * e.averageWage()));
+                if (cheap >= p.smallestStart ? build(f, true, cheap, true) : affordable >= p.smallestStart && build(f, true, Math.min(p.landPerFarm, affordable), false))
                     farms++;
             } else {
                 boolean shop   = shopYield > requiredYield() && planned < 0.05 * jobs + 5 && busy > p.busyShare * jobs;
                 boolean luxury = p.luxuryKinds > 0 && luxuryYield > requiredYield() && luxuryPlanned < 0.05 * luxuryJobs + 5 && luxuryBusy >= p.busyShare * luxuryJobs;
                 double  size   = Math.min(p.largestStart, affordable);
-                if ((shop || luxury) && size >= p.smallestStart && build(f, false, size)) {
+                if ((shop || luxury) && size >= p.smallestStart && build(f, false, size, false)) {
                     // whatever earns more
                     if (luxury && (!shop || luxuryYield > shopYield)) {
                         e.businesses.getLast().luxury = true;
@@ -592,8 +623,9 @@ final class Finance {
         return b;
     }
 
-    private boolean build(Family f, boolean farm, double jobs) {
-        long     cost = Math.round(jobs * jobCost() * UNIT);
+    /** @param fields true: takes over fields without a farmer, false: everything must be built */
+    private boolean build(Family f, boolean farm, double jobs, boolean fields) {
+        long     cost = Math.round(jobs * (fields ? fieldPrice() + 2 * e.averageWage() : jobCost()) * UNIT);
         long     own  = Math.min(cost, e.free(f) * 8 / 10);
         long     loan = cost - own;
         if (loan > p.maxLoanShare * cost + 10)
@@ -611,9 +643,15 @@ final class Finance {
         b.wage          = e.averageWage();
         b.price         = farm ? e.foodPrice : material;
         b.expectedSales = farm ? jobs * p.farmOutput * 0.8 : jobs * 0.8;
-        b.ordered       = jobs;
+        if (fields) {
+            e.ledger.pay(b.account, e.state, Math.round(jobs * fieldPrice() * UNIT));
+            b.buildings = jobs;
+            freeFields -= jobs;
+            fieldsSold += jobs;
+        } else
+            b.ordered = jobs;
         built++;
-        e.journal.add("%s is founded with %.0f jobs for %.0f, %.0f of it borrowed", b.name(), jobs, cost / UNIT, loan / UNIT);
+        e.journal.add("%s is founded with %.0f jobs%s for %.0f, %.0f of it borrowed", b.name(), jobs, fields ? " on old fields" : "", cost / UNIT, loan / UNIT);
         return true;
     }
 }

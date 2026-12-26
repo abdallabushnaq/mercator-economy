@@ -195,7 +195,14 @@ What the disaster destroys was changed to find the cause:
 
 - **The cause is the lost land.** In real life fields do not vanish when a farm goes bankrupt, a neighbour or a new farmer takes them.
 - Families at the start are not the reason: 7 of 26 worlds with them and 4 of 26 without is within chance.
-- Tool: `PeopleMain famines 26 80` shows every famine and its place from 24 months before to 12 months after the first death.
+- **Fixed:** fields now stay when a farm closes, and others can buy them. Two months after the disaster 129 of 140 fields are in use, before 69.
+  In 24 hard worlds nobody starves, 16% more people live there and fewer need food aid (3.8% instead of 5.1%). In mild worlds nothing changes.
+- Over 300 years (20 worlds) nothing gets worse in the mild world. In the hard world 2 people starve instead of 25, but few of these worlds had a famine
+  before, so this run alone does not prove it. The worst year has more unemployment, 27% instead of 23%. Probably because people without work had to
+  crowd onto the few farms before, which counted as jobs; not tested.
+- **Famines are still possible**, in 8 worlds each: with 40% of a harvest everywhere 109 people starve per world (before 88, no real difference), and
+  if half of all businesses close at the same time 207 (before 1,273).
+- Tool: `PeopleMain famines 26 80 "fields that stay"` shows every famine and its place from 24 months before to 12 months after the first death.
 
 ### More workshops make food dearer
 

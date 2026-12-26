@@ -95,6 +95,10 @@ public final class PeopleParams {
     /** jobs that can be built in a month, for small and as part of large orders */
     public double  slowestBuilding       = 0.5;
     public double  buildingPace          = 0.1;
+    /** true: the fields of a farm that closes stay and can be bought, false: they disappear */
+    public boolean fieldsStay            = true;
+    /** price of fields without a farmer, compared to new ones */
+    public double  fieldPrice            = 0.25;
     /** part of the buildings that wears out each month */
     public double  wear                  = 0.005;
     /** workers one owner can manage well, and how much output per worker falls beyond that */

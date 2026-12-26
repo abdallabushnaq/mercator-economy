@@ -1,6 +1,6 @@
 # mercator-economy
 
-A simulated economy in plain Java, without graphics and without other libraries. People work, eat, trade, get rich or go hungry, and
+A simulated economy in plain Java, without graphics. JUnit is only needed for the tests. People work, eat, trade, get rich or go hungry, and
 nobody controls the prices. It is meant as a base for games, first for [mercator](https://github.com/abdallabushnaq/mercator).
 
 **This is an experiment, not a finished library.** The model still changes, and there is no stable interface for games yet.
@@ -28,11 +28,11 @@ Averages per world over 300 years, without the first 20:
 
 | | Normal world, some bad harvests | Hard world |
 |---|---|---|
-| Worlds | 20 | 40 |
+| Worlds | 20 | 20 |
 | Unemployment | 6.6% | 6.2% |
-| People who starved | 0 | 27 |
-| Worlds where more than 10 people starved | 0 | 5 |
-| Share of all wealth owned by the richest 1% | 19% | 20% |
+| People who starved | 0 | 2 |
+| Worlds where more than 10 people starved | 0 | 1 |
+| Share of all wealth owned by the richest 1% | 19% | 19% |
 
 In the normal world half of the places lose half a harvest in the middle year. In the hard world farms always produce 30% less, and in the
 middle year about half of all businesses close at once.
@@ -45,7 +45,7 @@ You need Java 21 and Maven.
     java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain debug 1 200
     java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain follow 1 20
     java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain world 1 100
-    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain famines 4 80
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain famines 4 80 "fields that stay"
     java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain compare 6 40 "food aid" mild
     java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain 6 100
 
@@ -54,7 +54,7 @@ You need Java 21 and Maven.
 | `debug` seed years | one place with alarms, and a report with charts in `reports/` |
 | `follow` seed years | one business month by month, and why it hires or dismisses |
 | `world` seed years | a whole world with its trade |
-| `famines` worlds years | every famine in hard worlds, and what its place looked like before |
+| `famines` worlds years rule | every famine in hard worlds without this rule, and what its place looked like before. Leave the rule out to see the worlds with all rules |
 | `compare` worlds years rule | the same worlds with and without a rule, and which differences are more than chance |
 | worlds years | stress tests for a single place: wrong prices, disasters, no loans and more |
 
@@ -64,7 +64,6 @@ All tests, which take several minutes:
 
 ## Known weaknesses
 
-- **Lost farmland:** if a farm closes, its fields disappear. Most famines in hard worlds come from that.
 - **Falling wages:** if wages may fall fast, prices and wages collapse and thousands starve. Wages therefore fall slowly.
 - **Speed:** one world uses one thread. The goal is a million people while a game runs, and it is far from that.
 - There are only food, comforts and luxuries. Nations, war and the player do not exist yet.
@@ -73,11 +72,10 @@ More in [FINDINGS.md](FINDINGS.md).
 
 ## What comes next
 
-1. Fields stay when a farm closes, and somebody else can take them over
-2. Traders who only know their neighbourhood, and steps of a day instead of a month
-3. More kinds of goods, nations and war
-4. The player, by the same rules as everybody else
-5. A library that a game can use
+1. Traders who only know their neighbourhood, and steps of a day instead of a month
+2. More kinds of goods, nations and war
+3. The player, by the same rules as everybody else
+4. A library that a game can use
 
 ## The first model
 

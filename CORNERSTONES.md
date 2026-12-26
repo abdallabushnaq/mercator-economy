@@ -67,6 +67,11 @@ prices overnight, customers would leave. Without it prices overshoot, unemployme
 soon as a bad harvest is known. Without it farms run out of money and stop working during a famine, see FINDINGS.md, "A bad harvest must
 raise the price at once". Tested with 40% of a harvest everywhere: 128 instead of 590 starve per world.
 
+**Fields stay when a farm closes.** They belong to the state until a new farmer or a neighbour buys them, for a quarter of what new fields
+cost. Fields that nobody buys slowly go wild. In real life land does not vanish with a bankrupt farmer. Without it, people starve on the land of
+the few farms that are left, see FINDINGS.md, "Famines in the hard world". 24 hard worlds over 80 years: nobody starves, before 60 per world and a
+famine in 7 of 24. The price hardly matters: a tenth or half of the cost gives the same result.
+
 **Wages fall slowly.** A business cuts wages by at most 1% a month, and only after a year with enough workers. In real life: wages
 hardly ever fall. Without it workers can buy less, businesses sell less and cut wages again. Places shrink to 40% of their size.
 
