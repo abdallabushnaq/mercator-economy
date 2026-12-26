@@ -107,4 +107,15 @@ class WorldTest {
         w.add(0, new MarketWatch(1, 3, 3, 3, 1, 0, 0, 0, 0, 0, 5, 5, 10));
         assertEquals(new WorldStress.Prices(2.5, 3, 0.5, 0.25), w.result());
     }
+
+    @Test
+    void ownersCountsEveryBusinessOnce() {
+        PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
+        for (int m = 0; m < 120; m++)
+            e.advanceMonth();
+        assertEquals(e.businesses.size(), e.families.stream().mapToInt(f -> f.businesses.size()).sum());
+        WorldStress.Owners o = WorldStress.Owners.of(e);
+        assertEquals(e.families.stream().mapToInt(f -> f.businesses.size()).max().orElseThrow(), o.most());
+        assertTrue(o.largest() > 0 && o.largest() < 1 && o.families() > 0 && o.families() < 1);
+    }
 }

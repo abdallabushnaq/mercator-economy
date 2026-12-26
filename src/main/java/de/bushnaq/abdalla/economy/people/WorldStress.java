@@ -15,10 +15,30 @@ final class WorldStress {
     }
 
     /** people of the smallest place, sums and averages of all places; "after" are the ten years after the disaster */
-    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts) {}
+    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners) {}
 
     /** comforts, prices in monthly wages: average, highest in any place, typical change in a month, and the share of jobs in workshops without a worker */
     record Prices(double average, double highest, double jump, double emptyJobs) {}
+
+    /** averages of all places: businesses of the family that runs most of them, share of all workers who work for the largest employer, share of families that run a business */
+    record Owners(double most, double largest, double families) {
+        static Owners of(PeopleEconomy e) {
+            int    most    = 0, owners = 0;
+            double largest = 0, all = 0;
+            for (Family f : e.families) {
+                double workers = f.businesses.stream().mapToInt(b -> b.staff.size()).sum();
+                most    = Math.max(most, f.businesses.size());
+                largest = Math.max(largest, workers);
+                all += workers;
+                owners += f.businesses.isEmpty() ? 0 : 1;
+            }
+            return new Owners(most, largest / Math.max(1, all), owners / (double) Math.max(1, e.families.size()));
+        }
+
+        Owners plus(Owners o, double part) {
+            return new Owners(most + o.most * part, largest + o.largest * part, families + o.families * part);
+        }
+    }
 
     /** collects the prices of comforts month by month */
     static final class PriceWatch {
@@ -86,6 +106,8 @@ final class WorldStress {
                 p.monthsBeforeWageCut = 1;
             }), //
             without("limited attention", p -> p.limitedAttention = false), //
+            without("attention and shares", p -> p.limitedAttention = p.shares = false), //
+            without("attention and government", p -> p.limitedAttention = p.government = false), //
             without("shares", p -> p.shares = false), //
             without("reacting government", p -> p.government = false), //
             without("spending on variety", p -> p.variety = false), //
@@ -129,6 +151,9 @@ final class WorldStress {
             new Measure("purchases, quietest year", Run::quietest), //
             new Measure("bank customers lost money", Run::bankFailures), //
             new Measure("bankrupt businesses", Run::bankruptcies), //
+            new Measure("businesses, biggest owner", r -> r.owners.most), //
+            new Measure("  works for biggest, %", r -> 100 * r.owners.largest), //
+            new Measure("  families that own one, %", r -> 100 * r.owners.families), //
             new Measure("comforts: price in wages", r -> r.comforts.average), //
             new Measure("  highest price", r -> r.comforts.highest), //
             new Measure("  change per month %", r -> 100 * r.comforts.jump), //
@@ -171,6 +196,7 @@ final class WorldStress {
         double unemployment = 0, worst = 0, year = 0, richest = 0, ships = 0, fewest = Double.MAX_VALUE, bought = 0, quietest = Double.MAX_VALUE;
         int    n            = 0, failures = 0, bankrupt = 0;
         PriceWatch early = new PriceWatch(w.places.size()), later = new PriceWatch(w.places.size());
+        Owners owners = new Owners(0, 0, 0);
         for (int m = 0; m < years * 12; m++) {
             List<PeopleStats> stats = w.advanceMonth();
             // after the harvest of the new year is known
@@ -188,6 +214,8 @@ final class WorldStress {
                 continue;
             }
             n++;
+            for (PeopleEconomy e : w.places)
+                owners = owners.plus(Owners.of(e), 1.0 / w.places.size() / Math.max(1, years * 12 - 240));
             failures += stats.stream().mapToInt(PeopleStats::bankFailures).sum();
             bankrupt += stats.stream().mapToInt(PeopleStats::bankruptcies).sum();
             starved += dead;
@@ -207,7 +235,7 @@ final class WorldStress {
                 year     = bought = 0;
             }
         }
-        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result());
+        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners);
     }
 
     static void main(int seeds, int years, String only) {

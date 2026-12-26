@@ -99,8 +99,8 @@ Without it nothing happens in good times, but in the hard round places shrink by
 **Businesses with owners, banks and loans.** A simpler economy without them has no more unemployment. But then nobody can get rich, found, lose
 or inherit anything, and a player has nothing to do. We could not test this alone, because traders need owners and loans too.
 
-**Shares.** They spread wealth: without them the richest 1% own 26% instead of 18%, in the hard round 35% instead of 25%. They also let a player
-take over a business.
+**Shares.** They spread wealth: without them the richest 1% own 27% instead of 18%, in the hard round 36% instead of 25% (24 worlds). They
+also help a little in hard times: without them 14% fewer people live there at the end. A player can use them to take over a business.
 
 **Spending on variety.** Families split their money between several workshops. Without it there are a third fewer purchases. This is what
 makes the economy lively, not what keeps it alive.
@@ -138,15 +138,37 @@ counted what the rule was made for: bank customers who lose money. Check each on
 | Rule | Why we added it | What we see now |
 |---|---|---|
 | Small first farms | nobody could found a full-size farm | no clear difference |
-| Limited attention of owners | few families owned everything | hardly any difference, probably because shares spread wealth |
 | Regular workshops | regular customers like for farms | no loyalty works as well as three; loyalty to a single one is worse |
 | Different skills | people are different | no difference in stability, but it makes people richer or poorer |
 | Reacting government, wealth tax | wealth concentrated in few hands | no clear difference: worse in one hard world of six |
 | High bank reserves | credit bubbles | no clear difference: worse in one hard world of six |
 
+**The last step is a comparison of everything:** the full set of rules against a version without all the rules we decided to remove, over
+300 years. Rules that are harmless to remove one by one may not be harmless together. Until then every rule keeps its switch.
+
 **Do not remove them all at once.** One rule can hide that another is missing. The order should be: remove one, run all tests with more
 worlds and more years, keep it out if nothing gets worse, then try the next. A rule can also stay because it makes the game more interesting,
 but then that should be the written reason.
+
+### Tested, and probably not needed: limited attention of owners
+
+The more businesses a family runs, the less often it looks for another one. We added it because few families owned everything.
+24 worlds, years 20 to 80, mild round:
+
+| | With | Without | Without shares | Without both |
+|---|---|---|---|---|
+| Richest 1% own | 18% | 21% | 27% | 30% |
+| Businesses of the biggest owner in a place | 3.3 | 5.8 | 3.3 | 5.9 |
+| People who work for the biggest owner | 7.5% | 10.4% | 7.7% | 10.6% |
+| Families that own a business | 9.2% | 7.4% | 9.2% | 7.6% |
+
+- It does what it was made for, but the effect is moderate. Shares spread wealth much more.
+- Stability does not need it. In the hard round unemployment is even lower without it (7.0% instead of 7.8%).
+- Without it, the share of the richest is closer to real countries, where it is typically 20 to 35%.
+- It would not fit a player: either it slows down only the sims, or the game has to stop players from looking for business.
+- Without the wealth tax as well, the richest own 22%, about the same as with it.
+
+Open: 80 years may be too short to see wealth pile up over generations. Before removing it, compare over 300 years.
 
 ## Rules for new rules
 
