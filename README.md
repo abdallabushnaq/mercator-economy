@@ -1,68 +1,93 @@
 # mercator-economy
 
-A closed economy simulation in plain Java, without graphics. It is meant to become the economy of
-[mercator](https://github.com/kunterbunt2/mercator), but only once it is stable.
+A simulated economy in plain Java, without graphics and without other libraries. People work, eat, trade, get rich or go hungry, and
+nobody controls the prices. It is meant as a base for games, first for [mercator](https://github.com/abdallabushnaq/mercator).
 
-Start with [FINDINGS.md](FINDINGS.md): what we learned, how stable the economy is and what is still weak.
+**This is an experiment, not a finished library.** The model still changes, and there is no stable interface for games yet.
 
-## People, factories and banks (package `people`)
+- [CORNERSTONES.md](CORNERSTONES.md): why every rule exists, and which ones we removed again
+- [FINDINGS.md](FINDINGS.md): what we learned, what does not work, and what is still weak
 
-The current model. 1000 to 3000 people live in families, work, eat, marry, have children and die. Nobody gets more productive.
+## What it can do
 
-- Food comes first; only money that is not needed for food is spent on comforts.
-- Missed food makes people weak. After more than a month without food they can starve, but they recover if they eat again.
-- A family has a child if it wants one, is well fed, has savings and can afford the food. What counts as affordable follows what other families do.
-- Families buy at one regular farm and leave it if others are clearly cheaper. They visit three random workshops a month.
-- Hungry people take any work on a farm, and farm workers get their food first.
-- Prices follow stock and customers who left empty-handed. Profitable businesses grow, which pushes prices down again.
-- Enterprising families save, then buy or build a business with at least 30% own money. Buildings are made of comforts and wear out.
-- Businesses can sell shares. Profits are split by shares, and the enterprising family with the most shares runs the business.
-- Banks share large loans, and none lends one business more than half of its own funds.
-- Banks create money by lending and remove it when loans are paid back. Their own funds and reserves limit them.
-- Who cannot pay wages or loans goes bankrupt. The business is auctioned or closed, and banks carry the loss.
-- The state pays food aid from taxes, and changes the wealth tax when the richest own too much or too little.
+A world has six places, at first with 1000 people each. Only ships connect them, and a journey takes days. A world grows to about 15,000 people.
 
-Run it:
+- **People** live in families, work, marry, have children, grow old and die. A family has a child if it wants one and can afford the food.
+- **Food comes first.** Who misses it for more than a month can starve. The state pays food aid from taxes.
+- **Farms and workshops** set their own prices and wages. If a harvest is poor, food gets expensive at once.
+- **Owners** are families who save, then buy or build a business. They can sell shares, and they can go bankrupt.
+- **Banks** create money by lending, at most 10 times their own funds, and never too much to one business.
+- **Traders** live on luxuries that other places cannot make, and bring food in a famine. Who earns too little gives up the ship.
+- **The government** does not know the right wealth tax. It watches how much the richest own, and reacts.
+
+No money and no goods appear or vanish: a ledger checks every transfer and is audited every month. The same seed always gives the same history.
+
+## How stable is it?
+
+Averages per world over 300 years, without the first 20:
+
+| | Normal world, some bad harvests | Hard world |
+|---|---|---|
+| Worlds | 20 | 40 |
+| Unemployment | 6.6% | 6.2% |
+| People who starved | 0 | 27 |
+| Worlds where more than 10 people starved | 0 | 5 |
+| Share of all wealth owned by the richest 1% | 19% | 20% |
+
+In the normal world half of the places lose half a harvest in the middle year. In the hard world farms always produce 30% less, and in the
+middle year about half of all businesses close at once.
+
+## Try it
+
+You need Java 21 and Maven.
 
     mvn compile
-    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain 16 150      # all stress tests: economies, years
-    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain debug 1 200 # one economy with alarms and charts
-    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain follow 1 20 # one business month by month
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain debug 1 200
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain follow 1 20
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain world 1 100
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain famines 4 80
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain compare 6 40 "food aid" mild
+    java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain 6 100
 
-## First model (package `economy`)
+| Command | Shows |
+|---|---|
+| `debug` seed years | one place with alarms, and a report with charts in `reports/` |
+| `follow` seed years | one business month by month, and why it hires or dismisses |
+| `world` seed years | a whole world with its trade |
+| `famines` worlds years | every famine in hard worlds, and what its place looked like before |
+| `compare` worlds years rule | the same worlds with and without a rule, and which differences are more than chance |
+| worlds years | stress tests for a single place: wrong prices, disasters, no loans and more |
 
-Written from the text of M. Lengnick, [Agent-based macroeconomics: A baseline model](https://doi.org/10.1016/j.jebo.2012.12.021),
-Journal of Economic Behavior & Organization 86 (2013). 1000 households work for 100 firms and buy one good from them.
-
-- Firms adjust wages when jobs stay open, and staff and prices when their stock is too high or too low.
-- Prices stay close to labour cost.
-- Households look for cheaper shops and better paid jobs, and spend most of what they own.
-- Firms pay out their profit to the households, so money keeps circulating.
-- The amount of money never changes.
-
-## Debugging
-
-- Every transfer goes through `Ledger`. Each month it proves that no money or goods appeared or vanished.
-- The same seed always gives the same history.
-- `Main` runs many seeds and writes a report with charts of the worst one to `reports/`.
-
-## Run
+All tests, which take several minutes:
 
     mvn test
-    mvn compile
-    java -cp target/classes de.bushnaq.abdalla.economy.Main 20 100
-
-The arguments are the number of seeds and the number of years.
-
-## Where this differs from the paper
-
-- Start: everybody has a job, and prices, wages and stocks are close to balance. The paper does not specify this.
-- A job offer is withdrawn once the stock of the firm has recovered.
-- A household that finds empty shelves picks its replacement shop at random, not by size.
 
 ## Known weaknesses
 
-- **Deflation trap:** if prices and wages start at twice the level that fits the amount of money, the economy falls into a
-  depression and does not recover within 100 years. Starting too low is harmless.
-- Some firms temporarily lose all their workers, up to 18 of 100 in the worst month seen.
-- Households are almost equally rich, own no firms directly, never die and are never born.
+- **Lost farmland:** if a farm closes, its fields disappear. Most famines in hard worlds come from that.
+- **Falling wages:** if wages may fall fast, prices and wages collapse and thousands starve. Wages therefore fall slowly.
+- **Speed:** one world uses one thread. The goal is a million people while a game runs, and it is far from that.
+- There are only food, comforts and luxuries. Nations, war and the player do not exist yet.
+
+More in [FINDINGS.md](FINDINGS.md).
+
+## What comes next
+
+1. Fields stay when a farm closes, and somebody else can take them over
+2. Traders who only know their neighbourhood, and steps of a day instead of a month
+3. More kinds of goods, nations and war
+4. The player, by the same rules as everybody else
+5. A library that a game can use
+
+## The first model
+
+The package `economy` contains an earlier and simpler model with one good, written from the text of M. Lengnick,
+[Agent-based macroeconomics: A baseline model](https://doi.org/10.1016/j.jebo.2012.12.021), Journal of Economic Behavior & Organization 86
+(2013). It never recovers if prices and wages start twice too high. Differences from the paper: everybody has a job at the start, a job offer
+is withdrawn once the stock has recovered, and households pick a new shop at random and not by size.
+
+    java -cp target/classes de.bushnaq.abdalla.economy.Main 20 100
+
+## License
+
+See [LICENSE](LICENSE).
