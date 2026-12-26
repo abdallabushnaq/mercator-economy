@@ -13,6 +13,7 @@ final class Business {
     /** average share of the jobs that was filled in the last year */
     double             busy = 0.8;
     double             costs;
+    boolean            closed;
     /** months without staff */
     int                empty;
     /** sales of this month */

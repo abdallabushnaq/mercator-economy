@@ -9,6 +9,10 @@ import java.util.List;
 final class Family {
     final Account        account;
     final List<Business> businesses = new ArrayList<>();
+    /** where it usually buys food, null if it has none */
+    Business             farm;
+    /** regular workshops */
+    final List<Business> workshops  = new ArrayList<>();
     /** average monthly income after tax */
     double               income;
     double               incomeThisMonth;

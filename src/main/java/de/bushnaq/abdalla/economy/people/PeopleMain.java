@@ -41,6 +41,11 @@ public final class PeopleMain {
             new Experiment("no food aid", p -> p.foodAid = false), //
             new Experiment("half jobs+stock lost", p -> {}, e -> e.disaster(0.5), e -> {}), //
             new Experiment("no factories, banks", p -> p.factories = false), //
+            new Experiment("farms produce -30%", p -> p.farmOutput *= 0.7), //
+            new Experiment("crowded land +40%", p -> p.crowding *= 1.4), //
+            new Experiment("parents never adapt", p -> p.adaptingParents = false), //
+            new Experiment("no variety, loyalty", p -> p.variety = p.regularFarms = false), //
+            new Experiment("no regular workshop", p -> p.regularWorkshops = 0), //
             new Experiment("no government", p -> p.government = false), //
             new Experiment("tycoons, government", p -> p.limitedAttention = false), //
             new Experiment("tycoons, no governm.", p -> p.limitedAttention = p.government = false), //
@@ -193,7 +198,7 @@ public final class PeopleMain {
         int seeds = args.length > 0 ? Integer.parseInt(args[0]) : 20;
         int years = args.length > 1 ? Integer.parseInt(args[1]) : 200;
         System.out.println(seeds + " economies each, " + years + " years. Averages and worst cases of all runs, from year 50 unless noted.");
-        System.out.println("experiment            survived  people min-max   jobless  worst year  starved before/after y50 (worst)  hungry   food%  gini  top1%  aided | businesses  loans/money  per year: built  sold  failed  bank failures | purchases/person/month: average  quietest year  money turnover/year  new jobs/person/year");
+        System.out.println("experiment            survived  people min-max   jobless  worst year  starved before/after y50 (worst)  hungry   food%  gini  top1%  aided | businesses  loans/money  per year: built  sold  failed | bank failures in total | purchases/person/month: average  quietest year  money turnover/year  new jobs/person/year");
         for (Experiment x : EXPERIMENTS) {
             List<Run> r = IntStream.rangeClosed(1, seeds).parallel().mapToObj(i -> run(x, i, years)).toList();
             System.out.printf(Locale.ROOT, "%-21s %4d/%-4d %6d-%-6d %7.1f%% %9.1f%% %10.1f / %-8.1f (%d) %12.1f %6.0f%% %6.2f %5.0f%% %5.1f%% | %10.0f %11.0f%% %15.1f %5.1f %7.1f %14.1f | %32.2f %14.2f %20.1f %21.2f%n", x.name, r.stream().filter(a -> a.people >= 250).count(), seeds,

@@ -25,6 +25,8 @@ public final class PeopleEconomy {
     final         Random         random;
     private final Account        state;
 
+    /** share of the income that food may cost a family with one more child */
+    private double affordable;
     private double aidPerMonth;
     double         foodPrice;
     private final Government government;
@@ -48,6 +50,7 @@ public final class PeopleEconomy {
 
     public PeopleEconomy(PeopleParams params, long seed) {
         p      = params;
+        affordable = p.affordableFoodShare;
         this.seed = seed;
         random = new Random(seed);
         state  = ledger.open("state", 0, 0);
@@ -481,7 +484,7 @@ public final class PeopleEconomy {
             long   budget = (long) (p.enterprisingSpendRate * saving + p.spendRate * (spare - saving));
             if (budget > 0) {
                 long before = f.account.money();
-                long got    = buy(f, workshops, Long.MAX_VALUE, budget, 3, true);
+                long got    = p.variety ? buyVariety(f, workshops, budget) : buy(f, workshops, Long.MAX_VALUE, budget, 3, true);
                 ledger.consume(f.account, got);
                 comfortsBought += got / UNIT;
                 spentOnComforts += (before - f.account.money()) / UNIT;
@@ -549,11 +552,82 @@ public final class PeopleEconomy {
 
     /** @return the amount bought, from the cheapest of a few random sellers first */
     private long buy(Family f, List<Business> sellers, long wanted, long budget, int visits, boolean first) {
-        return buy(f.account, f.account, sellers, wanted, budget, visits, first);
+        if (!first || sellers.isEmpty() || !sellers.getFirst().farm || !p.regularFarms)
+            return buy(f.account, f.account, sellers, null, wanted, budget, visits, first);
+        Business regular = f.farm;
+        if (regular == null || regular.closed)
+            regular = sellers.get(random.nextInt(sellers.size()));
+        // look at a few others
+        Business other = regular;
+        for (int i = 1; i < visits; i++) {
+            Business b = sellers.get(random.nextInt(sellers.size()));
+            if (b.account.goods() > 0 && b.price < other.price)
+                other = b;
+        }
+        if (leaves(regular, other))
+            regular = other.account.goods() > 0 ? other : sellers.get(random.nextInt(sellers.size()));
+        f.farm = regular;
+        return buy(f.account, f.account, sellers, regular, wanted, budget, visits, true);
+    }
+
+    /** the chance to leave a regular shop for another one grows with the difference in price */
+    private boolean leaves(Business regular, Business other) {
+        if (regular.account.goods() == 0)
+            return true;
+        return random.nextDouble() < (1 - other.price / regular.price - p.switchGain) / (p.switchSurely - p.switchGain);
+    }
+
+    /** looks at two other workshops and maybe replaces the worst regular one */
+    private void chooseWorkshops(Family f, List<Business> workshops, int n) {
+        f.workshops.removeIf(b -> b.closed);
+        for (int i = 0; f.workshops.size() < n && i < 50; i++) {
+            Business b = workshops.get(random.nextInt(workshops.size()));
+            if (!f.workshops.contains(b))
+                f.workshops.add(b);
+        }
+        Business worst = null, other = null;
+        for (Business b : f.workshops)
+            if (worst == null || worst.account.goods() > 0 && (b.account.goods() == 0 || b.price > worst.price))
+                worst = b;
+        for (int i = 0; i < 2; i++) {
+            Business b = workshops.get(random.nextInt(workshops.size()));
+            if (b.account.goods() > 0 && !f.workshops.contains(b) && (other == null || b.price < other.price))
+                other = b;
+        }
+        if (other != null && leaves(worst, other))
+            f.workshops.set(f.workshops.indexOf(worst), other);
+    }
+
+    /** a bit from each of a few workshops, more from the cheaper ones; what one cannot deliver is bought from the others */
+    private long buyVariety(Family f, List<Business> workshops, long budget) {
+        int n = Math.min(p.regularWorkshops > 0 ? p.regularWorkshops : 3, workshops.size());
+        if (n == 0)
+            return 0;
+        List<Business> visited;
+        if (p.regularWorkshops > 0) {
+            chooseWorkshops(f, workshops, n);
+            visited = new ArrayList<>(f.workshops);
+        } else {
+            for (int i = 0; i < n; i++)
+                Collections.swap(workshops, i, i + random.nextInt(workshops.size() - i));
+            visited = new ArrayList<>(workshops.subList(0, n));
+        }
+        double         sum     = 0;
+        for (Business b : visited)
+            sum += Math.pow(b.price, -p.priceSense);
+        long before = f.account.money(), got = 0;
+        for (Business b : visited)
+            got += buy(f.account, f.account, new ArrayList<>(List.of(b)), null, Long.MAX_VALUE, (long) (budget * Math.pow(b.price, -p.priceSense) / sum), 1, false);
+        long left = budget - (before - f.account.money());
+        return got + buy(f.account, f.account, visited, null, Long.MAX_VALUE, left, visited.size(), true);
     }
 
     /** @param into gets the goods, @param payer pays for them */
     long buy(Account into, Account payer, List<Business> sellers, long wanted, long budget, int visits, boolean first) {
+        return buy(into, payer, sellers, null, wanted, budget, visits, first);
+    }
+
+    private long buy(Account into, Account payer, List<Business> sellers, Business regular, long wanted, long budget, int visits, boolean first) {
         visits = Math.min(visits, sellers.size());
         if (visits == 0 || budget <= 0)
             return 0;
@@ -561,6 +635,11 @@ public final class PeopleEconomy {
             Collections.swap(sellers, i, i + random.nextInt(sellers.size() - i));
         List<Business> visited = new ArrayList<>(sellers.subList(0, visits));
         visited.sort(Comparator.comparingDouble(b -> b.price));
+        if (regular != null) {
+            if (!visited.remove(regular))
+                visited.removeLast();
+            visited.addFirst(regular);
+        }
         long got = 0;
         for (Business b : visited) {
             long sold  = Math.min(Math.min(wanted - got, (long) (budget / b.price)), b.account.goods());
@@ -658,9 +737,29 @@ public final class PeopleEconomy {
                 dismiss(x);
         }
         marry();
+        if (p.adaptingParents)
+            adaptParents();
         for (Family f : List.copyOf(families))
             if (f.members.size() > 1 && wantsChild(f))
                 birth(f, f.members.get(0), f.members.get(1));
+    }
+
+    /** share of the income that food may cost a family that wants a child */
+    double affordable() {
+        return affordable;
+    }
+
+    /** what families with children spend on food becomes normal for everybody after some time */
+    private void adaptParents() {
+        List<Double> shares = new ArrayList<>();
+        for (Family f : families)
+            if (f.income > 0 && f.members.stream().anyMatch(m -> m.age() < p.adultAge))
+                shares.add(need(f) * foodPrice / f.income);
+        if (shares.isEmpty())
+            return;
+        Collections.sort(shares);
+        double usual = Math.min(p.highestFoodShare, p.toleratedFoodShare * shares.get(shares.size() / 2));
+        affordable += (usual - affordable) / (12 * p.yearsToAdapt);
     }
 
     private boolean wantsChild(Family f) {
@@ -669,7 +768,7 @@ public final class PeopleEconomy {
             return false;
         Person wife = a.woman ? a : b;
         return wife.age() <= p.lastBirthAge && wife.children.size() < wife.wantedChildren && f.wellFed >= 12 && free(f) > 0
-               && (need(f) + p.childAppetite) * foodPrice < p.affordableFoodShare * f.income && random.nextDouble() < p.birthChance;
+               && (need(f) + p.childAppetite) * foodPrice < affordable * f.income && random.nextDouble() < p.birthChance;
     }
 
     private Person birth(Family f, Person father, Person mother) {

@@ -69,11 +69,21 @@ class PeopleEconomyTest {
         }
     }
 
+    /** parents get used to a harder life, otherwise too few children are born and everybody dies out */
+    @Test
+    void populationAdaptsToExpensiveFood() {
+        for (String name : new String[]{"farms produce -30%", "crowded land +40%"})
+            for (PeopleMain.Run r : run(name, 200)) {
+                assertTrue(r.people() > 350, name + " " + r);
+                assertTrue(r.starvedLater() <= 5, name + " " + r);
+            }
+    }
+
     @Test
     void aFailedHarvestIsHardButNotTheEnd() {
         for (PeopleMain.Run r : run("half harvest, 1 year", 150)) {
             assertTrue(r.people() > 700, r.toString());
-            assertTrue(r.starvedLater() < 50, r.toString());
+            assertTrue(r.starvedLater() < 0.03 * r.people(), r.toString());
         }
     }
 

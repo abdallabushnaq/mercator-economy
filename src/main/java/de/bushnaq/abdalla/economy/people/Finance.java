@@ -227,6 +227,7 @@ final class Finance {
         e.ledger.pay(b.account, b.owner.account, b.account.money());
         b.owner.businesses.remove(b);
         e.businesses.remove(b);
+        b.closed = true;
         e.ledger.close(b.account);
         e.ledger.close(b.material);
     }

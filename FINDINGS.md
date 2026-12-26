@@ -38,6 +38,8 @@ A bug in Stuart's model: missing food for one month marks a person for life. Wit
 | Workshops far above cost with empty jobs | a builder ordered a year of material in one month, which looked like a shortage | building takes time |
 | No new farms although they earned 50% a year | only full-size farms could be founded | start small and grow |
 | Few families owned everything | one family could run any number of businesses | every further business takes attention |
+| Everybody died out when food got expensive | parents used a fixed number to decide what they can afford | parents compare themselves with other families |
+| Few workshops took all customers | families were loyal to one single workshop | several regular workshops, and customers leave if prices are too high |
 | A quarter of a unit of money vanished | a bank was inherited by the family that had just died out | fixed; found only because all money is counted every month |
 
 Things that sounded right but made it worse: notice periods for workers, fast price rises whenever stock is low, fast wage rises.
@@ -48,7 +50,26 @@ Things that sounded right but made it worse: notice periods for workers, fast pr
 - Better chances alone did not change that. Spending less alone caused unemployment and starvation, because the savings lie idle.
 - Wealth needs something to buy. With factories that can be bought, built and lost, the richest 1% own about 24%.
   In real countries it is typically 20 to 35%.
-- Factories and banks also lowered unemployment, from 11.3% to 8.1%.
+- With regular workshops this rose to 34%. The rich do not own more businesses, but good workshops with loyal customers
+  grow to more than 30 workers, and each belongs to one family. Prices of comforts still fell, so it is not a monopoly.
+- Curiosity about new workshops did not help: even if 30% of the families tried a new one every month, it stayed at 36%.
+- We do not tax factories. That would force owners to sell, and governments avoid it.
+- **Corrected:** we first wrote that factories and banks lower unemployment. That is no longer true: without them it is 2.4%, with them 5.8%.
+
+### Loyal customers
+
+Loyalty means that it takes more to make a customer leave, not that customers always stay. Each month a family looks at two
+other sellers. It never leaves for less than 10% cheaper, always for 30% cheaper, and in between the chance grows. If the regular
+seller is sold out, it leaves at once.
+
+| 6 to 8 economies, 200 years | Unemployment | New jobs per person and year | Richest 1% own |
+|---|---|---|---|
+| No loyalty to farms | 9.2% | 0.71 | 25% |
+| Loyal to one farm | 6.4% | 0.48 | 26% |
+| Also loyal to one workshop | 9.1% | 0.34 | 62% |
+| Also loyal to three workshops | 5.6% | 0.33 | 34% |
+
+Food did not get more expensive: a monthly wage buys 4.15 months of food, 4.14 without loyalty.
 
 ## 5. Let the economy find its own values
 
@@ -57,9 +78,11 @@ Searching for the perfect number is the wrong goal. Real governments do not know
 - **Food aid tax:** follows how much help is needed.
 - **Interest:** rises when banks reach their limit.
 - **Wealth tax:** rises if the richest 1% own more than 30%, falls below 22%. The money goes to everybody in equal parts.
+- **Children:** what parents accept to pay for food moves over 20 years towards 1.3 times what families with children really pay.
+  This needs one fixed limit, half of the income. Without it the value drifts: strict parents die out, tolerant ones end at any limit we set.
 - **Revolt:** if more than 1% starve in a year, the tax jumps by 3 points. No revolt happened in the runs with government that we counted them in.
 
-In the worst setup (any number of businesses per family, and more children), 8 economies over 250 years:
+In the worst setup of an earlier version (any number of businesses per family, and more children), 8 economies over 250 years:
 
 | | Richest 1% own | Starved per economy | |
 |---|---|---|---|
@@ -68,32 +91,34 @@ In the worst setup (any number of businesses per family, and more children), 8 e
 
 Limit: only cash is taxed. Who owns factories but little cash pays little.
 
-## 6. How stable it is now
+Normal: 100 economies x 500 years, all survive. 11 people starved in 50,000 simulated years. 5.3% unemployment on average,
+but 26% in the worst year (21.5% before loyal customers and adapting parents). The richest 1% own 35%.
 
-Normal: 100 economies x 500 years, all survive. 20 people starved in 50,000 simulated years. 8.1% unemployment, 21.5% in the worst year.
-
-Stress tests, 16 economies x 150 years each, all 208 survived:
+Stress tests, 16 economies x 150 years each, all 288 survived:
 
 | Test | Starved on average |
 |---|---|
-| Start prices 4 times too high | 189, all in the first 50 years |
-| Start prices 4 times too low | 0 |
+| Start prices 4 times too high | 221, all in the first 50 years |
+| Start prices 4 times too low | under 1 |
+| Farms produce 30% less, forever | under 1 (before: all died out) |
+| Land gets crowded 40% faster | under 1 (before: some died out) |
 | Half of all jobs and stocks lost | under 1 |
-| Half of all businesses closed | under 1, but up to 44.5% unemployment in the worst year |
+| Half of all businesses closed | under 1, but up to 47% unemployment in the worst year |
 | No loans for a year | under 1 |
-| Half a harvest for a year | 2 |
-| No food aid | 879, nearly all of them old people when we last checked their age |
+| Half a harvest for a year | 13, about 0.5% of the people |
+| No food aid | 948 |
 
-**It is alive** (4 economies x 150 years per test):
+**It is alive** (same tests):
 
-- 1.1 purchases per person and month. One purchase is often a whole month of food for a family. The quietest year of any test had 0.76.
+- 1.9 purchases per person and month, 1.0 if families do not split their money between several workshops.
 - All money changes hands for goods about once a year.
-- 0.7 new jobs per person and year. About one business is founded, one sold and one fails each year.
+- 0.33 new jobs per person and year. This was 0.7 before customers were loyal: people now keep their jobs twice as long.
+- Bank customers lost money about 1.4 times in 100 years, mostly in the first 50.
 
-65 settings, each 30% lower and 40% higher (4 economies x 150 years each): 126 of 130 changes survive. The four others:
+72 settings, each 30% lower and 40% higher (4 economies x 150 years each): 142 of 144 changes survive. The two others:
 
-- Three make food much more expensive or parents much stricter. Families then have too few children and the population slowly dies out.
-- One is nonsense input: jobless people who ask for more pay every month.
+- Parents accept less than what children cost today. Families then have too few children and the population slowly dies out.
+- Nonsense input: jobless people who ask for more pay every month.
 
 ## 7. How to find problems
 
@@ -117,15 +142,14 @@ Lessons about debugging:
 
 1. **Hunger around year 8 to 10**, in all 16 economies we checked, for one or two months. The first building boom draws workers away from farms.
    It comes from the artificial start and was not seen again up to year 100.
-2. **Customers have no regular shop.** They buy from the cheapest of three random shops, so a workshop can sell 21 units one month and none the next,
-   and hires and dismisses all the time.
-3. **Parents do not adapt.** What counts as affordable is a fixed number, so expensive food can end the population.
+2. **Few competitors in hard times.** If farms produce 30% less, only about 30 businesses are left and there is a little hunger again.
+3. **One fixed limit for parents**, see section 5. More people now live close to it, so a failed harvest hurts more.
 4. **Nobody saves for old age**, so old people depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
 
 ## 9. Next steps
 
-1. Regular shops, and parents who compare themselves with others instead of a fixed number.
+1. Shares, so that a big workshop can belong to many families.
 2. Real luxuries and machines.
 3. Several planets with traders, then nations, weapons and war.
 4. The player.

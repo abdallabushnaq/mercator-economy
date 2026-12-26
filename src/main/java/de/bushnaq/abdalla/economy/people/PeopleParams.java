@@ -16,6 +16,14 @@ public final class PeopleParams {
     public double birthChance         = 0.04;
     /** a family can afford a child if food for all, including the child, costs less than this share of its income */
     public double affordableFoodShare = 0.4;
+    /** true: the share above is only the start, parents compare themselves with other families */
+    public boolean adaptingParents    = true;
+    /** a child may cost a family this much more than what is usual for families with children */
+    public double toleratedFoodShare  = 1.3;
+    /** nobody has a child if food would cost more than this share of the income */
+    public double highestFoodShare    = 0.5;
+    /** years in which people get used to a new standard of living */
+    public double yearsToAdapt        = 20;
     public double marriageChance      = 0.03;
     /** spread of skills, a skilled worker produces and earns more */
     public double skillSpread         = 0.3;
@@ -31,6 +39,19 @@ public final class PeopleParams {
     public double reserveMonths       = 6;
     /** share of the money above the reserve that is spent on comforts each month */
     public double spendRate           = 0.15;
+
+    /** families buy food at their regular farm, unless it is sold out or too expensive */
+    public boolean regularFarms       = true;
+    /** nobody leaves the regular farm if another one is cheaper by less than this */
+    public double switchGain          = 0.1;
+    /** beyond that the chance to leave grows with the difference, and at this one everybody leaves */
+    public double switchSurely        = 0.3;
+    /** true: families like variety and split their money for comforts between the workshops they visit */
+    public boolean variety            = true;
+    /** number of regular workshops, 0: three random ones every month */
+    public int    regularWorkshops    = 3;
+    /** how strongly they prefer the cheaper ones, 0 is not at all */
+    public double priceSense          = 5;
 
     // firms
     public int    farms               = 12;

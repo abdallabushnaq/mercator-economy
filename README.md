@@ -7,11 +7,12 @@ Start with [FINDINGS.md](FINDINGS.md): what we learned, how stable the economy i
 
 ## People, factories and banks (package `people`)
 
-The current model. 1000 to 1700 people live in families, work, eat, marry, have children and die. Nobody gets more productive.
+The current model. 1000 to 3000 people live in families, work, eat, marry, have children and die. Nobody gets more productive.
 
 - Food comes first; only money that is not needed for food is spent on comforts.
 - Missed food makes people weak. After more than a month without food they can starve, but they recover if they eat again.
-- A family has a child if it wants one, is well fed, has savings and can afford the food.
+- A family has a child if it wants one, is well fed, has savings and can afford the food. What counts as affordable follows what other families do.
+- Families buy at one regular farm and three regular workshops, and leave if others are clearly cheaper.
 - Hungry people take any work on a farm, and farm workers get their food first.
 - Prices follow stock and customers who left empty-handed. Profitable businesses grow, which pushes prices down again.
 - Enterprising families save, then buy or build a business with at least 30% own money. Buildings are made of comforts and wear out.
