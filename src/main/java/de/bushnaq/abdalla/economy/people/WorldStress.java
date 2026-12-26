@@ -15,7 +15,7 @@ final class WorldStress {
     }
 
     /** people of the smallest place, sums and averages of all places; "after" are the ten years after the disaster */
-    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners, double richestAtEnd, Owners ownersAtEnd, Farms farms, double newJobs, Wealth wealth, Credit credit) {}
+    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies, Prices early, Prices comforts, Owners owners, double richestAtEnd, Owners ownersAtEnd, Farms farms, double newJobs, Wealth wealth, Credit credit, double gini, double aided) {}
 
     /** averages of all places: highest share of the richest 1% in any place, share of the time above the limit of the government, wealth tax, share of the time with a tax, revolts in total */
     record Wealth(double highest, double tooRich, double tax, double taxed, int revolts) {}
@@ -240,6 +240,8 @@ final class WorldStress {
             new Measure("  wealth tax per year %", r -> 100 * r.wealth.tax), //
             new Measure("  time with this tax %", r -> 100 * r.wealth.taxed), //
             new Measure("  revolts", r -> r.wealth.revolts), //
+            new Measure("gini of wealth", Run::gini), //
+            new Measure("need food aid %", r -> 100 * r.aided), //
             new Measure("ships", Run::ships), //
             new Measure("purchases, quietest year", Run::quietest), //
             new Measure("bank customers lost money", Run::bankFailures), //
@@ -303,7 +305,7 @@ final class WorldStress {
         PriceWatch early = new PriceWatch(w.places.size()), later = new PriceWatch(w.places.size());
         FarmWatch farms = new FarmWatch(w.places.size());
         CreditWatch credit = new CreditWatch(w.places.size());
-        double newJobs = 0, highest = 0, tooRich = 0, tax = 0, taxed = 0;
+        double newJobs = 0, highest = 0, tooRich = 0, tax = 0, taxed = 0, gini = 0, aided = 0;
         int    revolts = 0;
         Owners owners = new Owners(0, 0, 0), atEnd = owners;
         double richestAtEnd = 0;
@@ -337,6 +339,8 @@ final class WorldStress {
             for (PeopleStats s : stats) {
                 double part = 1.0 / stats.size() / (years * 12 - 240);
                 highest = Math.max(highest, s.richest());
+                gini += s.gini() * part;
+                aided += s.aided() * part;
                 tooRich += s.richest() > w.places.getFirst().p.tooRich ? part : 0;
                 tax += s.wealthTax() * part;
                 taxed += s.wealthTax() > 0 ? part : 0;
@@ -362,7 +366,7 @@ final class WorldStress {
                 year     = bought = 0;
             }
         }
-        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners, richestAtEnd, atEnd, farms.result(), newJobs / n, new Wealth(highest, tooRich, tax, taxed, revolts), credit.result());
+        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt, early.result(), later.result(), owners, richestAtEnd, atEnd, farms.result(), newJobs / n, new Wealth(highest, tooRich, tax, taxed, revolts), credit.result(), gini, aided);
     }
 
     static void main(int seeds, int years, String only) {
