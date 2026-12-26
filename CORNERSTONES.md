@@ -105,6 +105,19 @@ take over a business.
 **Spending on variety.** Families split their money between several workshops. Without it there are a third fewer purchases. This is what
 makes the economy lively, not what keeps it alive.
 
+**Building takes time.** A business gets at most about a tenth of its size built per month. We added it because large orders looked like a
+shortage and made comforts far too expensive while many jobs stayed empty. Compared in 24 worlds, that no longer happens without it:
+
+| Years 20 to 80, mild round | With | Without |
+|---|---|---|
+| Price of comforts, in monthly wages | 1.30 | 1.32 |
+| Change of the price per month | 0.96% | 1.03% |
+| Empty jobs in workshops | 27.7% | 28.5% |
+| Unemployment | 6.6% | 6.7% |
+
+In the hard round, no difference in these years is more than chance. So stability does not need it. It stays because a factory that appears
+overnight is not realistic, a player should have to plan ahead, and it costs only one line and two settings.
+
 ## 3. Needed, but not tested: there is no switch
 
 These are built in so deeply that they cannot be switched off. The reasons come from earlier versions that collapsed (FINDINGS.md, section 3).
@@ -120,11 +133,10 @@ These are built in so deeply that they cannot be switched off. The reasons come 
 Each of these was added for a reason, but the simulation no longer clearly gets worse without it. Other rules may do the job now.
 **This is only a first impression from 6 worlds.** The limit for one borrower was on this list too, until we compared 24 worlds and
 counted what the rule was made for: bank customers who lose money. Check each one like that:
-`PeopleMain compare 24 80 "building time"`. It marks every difference that is more than chance.
+`PeopleMain compare 24 80 "different skills"`. It marks every difference that is more than chance.
 
 | Rule | Why we added it | What we see now |
 |---|---|---|
-| Building takes time | large orders looked like a shortage and raised prices | no difference |
 | Small first farms | nobody could found a full-size farm | no clear difference |
 | Limited attention of owners | few families owned everything | hardly any difference, probably because shares spread wealth |
 | Regular workshops | regular customers like for farms | no loyalty works as well as three; loyalty to a single one is worse |

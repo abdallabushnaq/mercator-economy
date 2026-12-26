@@ -233,6 +233,7 @@ Lessons about debugging:
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
 6. **The program stops when a place dies out** ("family is closed"): it cannot handle the last family. Only seen with fast wage cuts in a hard world.
+7. **Many empty jobs:** 28% of the jobs in workshops have no worker, even in normal times. Not yet investigated.
 
 ## 9. Next steps
 

@@ -99,4 +99,12 @@ class WorldTest {
         assertEquals(5 / 3.0, WorldStress.variance(x), 1e-12);
         assertEquals(WorldStress.WITHOUT.size(), WorldStress.WITHOUT.stream().map(WorldStress.Experiment::name).distinct().count());
     }
+
+    @Test
+    void priceWatchMeasuresLevelJumpsAndEmptyJobs() {
+        WorldStress.PriceWatch w = new WorldStress.PriceWatch(1);
+        w.add(0, new MarketWatch(1, 2, 2, 2, 1, 0, 0, 0, 0, 0, 10, 10, 10));
+        w.add(0, new MarketWatch(1, 3, 3, 3, 1, 0, 0, 0, 0, 0, 5, 5, 10));
+        assertEquals(new WorldStress.Prices(2.5, 3, 0.5, 0.25), w.result());
+    }
 }
