@@ -206,6 +206,11 @@ final class WorldStress {
             without("fast ships (100 days)", p -> p.longestTravel = 100), //
             without("different skills", p -> p.skillSpread = 0), //
             without("families at the start", p -> p.startFamilies = false), //
+            without("all marked for removal", p -> {
+                p.limitedAttention = false;
+                p.regularWorkshops = 0;
+                p.reserves         = 0.05;
+            }), //
             without("families, food aid", p -> p.startFamilies = p.foodAid = false));
 
     private static Experiment without(String rule, Consumer<PeopleParams> setup) {
@@ -274,8 +279,10 @@ final class WorldStress {
             new Measure("  empty jobs %", r -> 100 * r.early.emptyJobs));
 
     /** the same worlds with and without a rule, in the mild and in the hard round; a difference counts if it is more than twice its error */
-    static void compare(int seeds, int years, String rule) {
+    static void compare(int seeds, int years, String rule, String round) {
         for (boolean hard : new boolean[]{false, true}) {
+            if (!round.isEmpty() && hard != round.equals("hard"))
+                continue;
             List<Experiment> list = hard ? hard(WITHOUT) : WITHOUT;
             Experiment       off  = list.stream().filter(x -> x.name.equals(rule)).findFirst().orElseThrow(() -> new IllegalArgumentException("unknown rule " + rule));
             List<List<Run>>  runs = IntStream.range(0, 2 * seeds).parallel().mapToObj(i -> run(i % 2 == 0 ? list.getFirst() : off, 1 + i / 2, years)).collect(Collectors.collectingAndThen(Collectors.toList(),

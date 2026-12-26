@@ -260,7 +260,7 @@ public final class PeopleMain {
             return;
         }
         if (args.length > 0 && args[0].equals("compare")) {
-            WorldStress.compare(number(args, 1, 24), number(args, 2, 80), args[3]);
+            WorldStress.compare(number(args, 1, 24), number(args, 2, 80), args[3], args.length > 4 ? args[4] : "");
             return;
         }
         if (args.length > 0 && args[0].equals("withouthard")) {
