@@ -108,6 +108,8 @@ public final class PeopleParams {
     public double  bankFundsShare        = 0.1;
     /** a bank lends one business at most this share of its own funds */
     public double  largestLoan           = 0.5;
+    /** true: several banks can give a loan together that is too large for one of them */
+    public boolean sharedLoans           = true;
     /** yearly interest if banks have plenty of money to lend, and what is added when they reach their limit */
     public double  lowestInterest        = 0.03;
     public double  scarcityInterest      = 0.09;

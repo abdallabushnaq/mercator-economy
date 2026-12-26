@@ -15,7 +15,7 @@ final class WorldStress {
     }
 
     /** people of the smallest place, sums and averages of all places; "after" are the ten years after the disaster */
-    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest) {}
+    record Run(int people, int smallest, double unemployment, double worstYear, int starvedEarly, int starved, int starvedAfter, int hungry, double richest, double ships, double fewestShips, double quietest, int bankFailures, int bankruptcies) {}
 
     static final List<Experiment> EXPERIMENTS = List.of(//
             new Experiment("normal", p -> {}), //
@@ -40,6 +40,11 @@ final class WorldStress {
             without("factories, banks, trade", p -> p.factories = false), //
             without("bank reserves", p -> p.reserves = 0.05), //
             without("limit for one borrower", p -> p.largestLoan = 1000), //
+            without("shared loans", p -> p.sharedLoans = false), //
+            without("both rules for large loans", p -> {
+                p.largestLoan = 1000;
+                p.sharedLoans = false;
+            }), //
             without("building time", p -> p.slowestBuilding = 1000), //
             without("small first farms", p -> p.smallestStart = 14), //
             without("careful prices", p -> p.maxPriceStep = p.scarcityPriceStep = 1), //
@@ -76,12 +81,53 @@ final class WorldStress {
         return w -> w.places.forEach(action);
     }
 
+    /** one number to compare, and whether more of it is bad */
+    private record Measure(String name, java.util.function.ToDoubleFunction<Run> value) {}
+
+    private static final List<Measure> MEASURES = List.of(//
+            new Measure("places too small or dead", r -> r.smallest < 250 ? 1 : 0), //
+            new Measure("worlds with over 10 starved", r -> r.starved > 10 ? 1 : 0), //
+            new Measure("starved", Run::starved), //
+            new Measure("people at the end", Run::people), //
+            new Measure("unemployment %", r -> 100 * r.unemployment), //
+            new Measure("worst year %", r -> 100 * r.worstYear), //
+            new Measure("richest 1% own %", r -> 100 * r.richest), //
+            new Measure("ships", Run::ships), //
+            new Measure("purchases, quietest year", Run::quietest), //
+            new Measure("bank customers lost money", Run::bankFailures), //
+            new Measure("bankrupt businesses", Run::bankruptcies));
+
+    /** the same worlds with and without a rule, in the mild and in the hard round; a difference counts if it is more than twice its error */
+    static void compare(int seeds, int years, String rule) {
+        for (boolean hard : new boolean[]{false, true}) {
+            List<Experiment> list = hard ? hard(WITHOUT) : WITHOUT;
+            Experiment       off  = list.stream().filter(x -> x.name.equals(rule)).findFirst().orElseThrow(() -> new IllegalArgumentException("unknown rule " + rule));
+            List<List<Run>>  runs = IntStream.range(0, 2 * seeds).parallel().mapToObj(i -> run(i % 2 == 0 ? list.getFirst() : off, 1 + i / 2, years)).collect(Collectors.collectingAndThen(Collectors.toList(),
+                    all -> List.of(IntStream.range(0, seeds).mapToObj(i -> all.get(2 * i)).toList(), IntStream.range(0, seeds).mapToObj(i -> all.get(2 * i + 1)).toList())));
+            System.out.printf("%n%s round, %d worlds x %d years, per world      with    without: %s%n", hard ? "hard" : "mild", seeds, years, rule);
+            for (Measure m : MEASURES) {
+                double[] a     = runs.get(0).stream().mapToDouble(m.value).toArray(), b = runs.get(1).stream().mapToDouble(m.value).toArray();
+                double   error = Math.sqrt((variance(a) + variance(b)) / seeds), diff = mean(b) - mean(a);
+                System.out.printf(Locale.ROOT, "  %-28s %18.2f %10.2f   difference %8.2f +- %.2f %s%n", m.name, mean(a), mean(b), diff, error, Math.abs(diff) > 2 * error ? "<-- more than chance" : "");
+            }
+        }
+    }
+
+    static double mean(double[] x) {
+        return java.util.Arrays.stream(x).average().orElse(0);
+    }
+
+    static double variance(double[] x) {
+        double mean = mean(x);
+        return java.util.Arrays.stream(x).map(v -> (v - mean) * (v - mean)).sum() / Math.max(1, x.length - 1);
+    }
+
     static Run run(Experiment x, int seed, int years) {
         World  w            = new World(x.setup, seed);
         int    middle       = years / 2 * 12;
         int    starvedEarly = 0, starved = 0, after = 0, hungry = 0, people = 0, smallest = 0;
         double unemployment = 0, worst = 0, year = 0, richest = 0, ships = 0, fewest = Double.MAX_VALUE, bought = 0, quietest = Double.MAX_VALUE;
-        int    n            = 0;
+        int    n            = 0, failures = 0, bankrupt = 0;
         for (int m = 0; m < years * 12; m++) {
             List<PeopleStats> stats = w.advanceMonth();
             // after the harvest of the new year is known
@@ -97,6 +143,8 @@ final class WorldStress {
                 continue;
             }
             n++;
+            failures += stats.stream().mapToInt(PeopleStats::bankFailures).sum();
+            bankrupt += stats.stream().mapToInt(PeopleStats::bankruptcies).sum();
             starved += dead;
             if (m >= middle && m < middle + 120)
                 after += dead;
@@ -114,7 +162,7 @@ final class WorldStress {
                 year     = bought = 0;
             }
         }
-        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest);
+        return new Run(people, smallest, unemployment / n, worst, starvedEarly, starved, after, hungry, richest / n, ships / n, fewest, quietest, failures, bankrupt);
     }
 
     static void main(int seeds, int years, String only) {

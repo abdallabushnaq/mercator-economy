@@ -90,4 +90,13 @@ class WorldTest {
                     w.places.get(i).setHarvest(0.5);
         }
     }
+
+    /** the error of a comparison must be right, or chance looks like a result */
+    @Test
+    void comparisonKnowsItsError() {
+        double[] x = {1, 2, 3, 4};
+        assertEquals(2.5, WorldStress.mean(x), 1e-12);
+        assertEquals(5 / 3.0, WorldStress.variance(x), 1e-12);
+        assertEquals(WorldStress.WITHOUT.size(), WorldStress.WITHOUT.stream().map(WorldStress.Experiment::name).distinct().count());
+    }
 }

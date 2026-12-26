@@ -223,6 +223,10 @@ public final class PeopleMain {
             WorldStress.main(number(args, 1, 8), number(args, 2, 100), args.length > 3 ? args[3] : "");
             return;
         }
+        if (args.length > 0 && args[0].equals("compare")) {
+            WorldStress.compare(number(args, 1, 24), number(args, 2, 80), args[3]);
+            return;
+        }
         if (args.length > 0 && args[0].equals("withouthard")) {
             WorldStress.main(WorldStress.hard(WorldStress.WITHOUT), number(args, 1, 6), number(args, 2, 80), args.length > 3 ? args[3] : "");
             return;

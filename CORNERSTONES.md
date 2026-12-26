@@ -78,6 +78,19 @@ and down, and businesses keep hiring and dismissing people: unemployment is up t
 **Children cost money.** Couples only have children they can afford. In real life: families plan. Without it the population grows until food
 is short: 2.8 times as many people in the hard round, more hunger and more unemployment.
 
+**A limit for one borrower, and banks share larger loans.** A bank lends one business at most half of its own funds. If a business needs more,
+several banks lend together. In real life: rules for large loans, and loans given by several banks. Tested with 24 worlds, years 20 to 80:
+
+| Per world | Both rules | No limit | Limit, but no sharing |
+|---|---|---|---|
+| Bank customers lost money, mild / hard | 1.4 / 1.6 times | **21 / 52 times** | 0.6 / 0.2 times |
+| Worlds where more than 10 people starved, hard | 2 of 24 | 0 of 24 | **15 of 24** |
+| Worlds with a place under 250 people, hard | 0 of 24 | 0 of 24 | **6 of 24** |
+| Unemployment, hard | 7.8% | 6.8% | 8.7% |
+
+Without the limit, loans are easier to get and the hard world does a bit better, but savers pay for it. With the limit alone, large
+workshops get too little credit after a crash. Sharing gives most of the credit back and keeps the banks safe.
+
 **Parents adapt.** What counts as affordable follows what other families pay. In real life: standards of living differ between times.
 Without it nothing happens in good times, but in the hard round places shrink by more than a third, one down to 117 people.
 
@@ -105,10 +118,12 @@ These are built in so deeply that they cannot be switched off. The reasons come 
 ## 4. Not proven: candidates for removal
 
 Each of these was added for a reason, but the simulation no longer clearly gets worse without it. Other rules may do the job now.
+**This is only a first impression from 6 worlds.** The limit for one borrower was on this list too, until we compared 24 worlds and
+counted what the rule was made for: bank customers who lose money. Check each one like that:
+`PeopleMain compare 24 80 "building time"`. It marks every difference that is more than chance.
 
 | Rule | Why we added it | What we see now |
 |---|---|---|
-| Limit for one borrower, banks share large loans | large loans could sink a bank | no difference |
 | Building takes time | large orders looked like a shortage and raised prices | no difference |
 | Small first farms | nobody could found a full-size farm | no clear difference |
 | Limited attention of owners | few families owned everything | hardly any difference, probably because shares spread wealth |
@@ -126,4 +141,5 @@ but then that should be the written reason.
 1. It has a counterpart in real life.
 2. It gets a switch, and an entry in `WorldStress.WITHOUT`.
 3. We write down here what goes wrong without it.
-4. One change at a time, and no decision after a single result.
+4. We measure what the rule was made for, not only whether people survive.
+5. One change at a time, and no decision after a single result.

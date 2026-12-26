@@ -209,6 +209,7 @@ Start prices 4 times too high cost 1425 lives per world in the first 20 years, 4
 - `market 3 2 luxury 30 1` follows one good (food, comfort or luxury) in one place month by month: price, stock, who buys, jobs
   (here: seed 3, place 2, from year 30, for 1 year). This is how the problem with the luxury price was found.
 - `worlds 6 100` runs stress tests on whole worlds, `without 6 80` switches off one rule at a time, `withouthard` does so in a hard world.
+- `compare 24 80 "shares"` runs the same worlds with and without one rule and marks differences that are more than chance.
 - An error names the seed, month, step and the last events. The same seed always gives the same history, so it can be repeated.
 - `PeopleParams.auditEveryStep` shows in which step money or goods got lost.
 
@@ -218,6 +219,7 @@ Lessons about debugging:
 - Averages hide problems. The first use of the alarms showed a hungry month that our tables had left out.
 - Test long and with many seeds. The lost money only showed up in runs of up to 500 years and with changed settings.
 - A question that comes up twice deserves a tool with a test, not a throwaway script.
+- Measure what a rule was made for. The limit for large loans seemed useless until we counted bank customers who lost money.
 - Check the measurement too. Money seemed to stand still, but sales from ships were just not counted.
 - Change one thing, then run all tests. Many "obvious" improvements broke something else.
 

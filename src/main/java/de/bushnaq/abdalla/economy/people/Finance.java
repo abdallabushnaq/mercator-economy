@@ -146,7 +146,7 @@ final class Finance {
             }
             all += room;
         }
-        if (all < amount)
+        if (all < amount || !p.sharedLoans)
             return false;
         long left = amount;
         for (int i = 0; i < banks.size(); i++) {
