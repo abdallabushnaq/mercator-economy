@@ -32,27 +32,25 @@ public final class Ledger {
             throw new IllegalStateException("goods: expected " + goodsExpected + " but found " + goods);
     }
 
-    private static void check(boolean ok, String message) {
-        if (!ok)
-            throw new IllegalStateException(message);
-    }
-
     /** only an empty account can be closed, so nothing vanishes with it */
     public void close(Account a) {
-        check(a.money == 0 && a.goods == 0, a.owner + " still owns something");
+        if (!(a.money == 0 && a.goods == 0))
+            throw new IllegalStateException(a.owner + " still owns something");
         a.closed = true;
     }
 
     /** goods leave the economy, because they are used up or destroyed */
     public void consume(Account from, long goods) {
-        check(goods >= 0 && from.goods >= goods, from.owner + " cannot consume " + goods);
+        if (!(goods >= 0 && from.goods >= goods))
+            throw new IllegalStateException(from.owner + " cannot consume " + goods);
         from.goods -= goods;
         goodsExpected -= goods;
     }
 
     /** a bank creates money by lending it */
     public void lend(Account to, long money) {
-        check(money >= 0 && !to.closed, to.owner + " cannot borrow " + money);
+        if (!(money >= 0 && !to.closed))
+            throw new IllegalStateException(to.owner + " cannot borrow " + money);
         to.money += money;
         moneyExpected += money;
         credit += money;
@@ -60,7 +58,8 @@ public final class Ledger {
 
     /** paying back a loan removes the money again */
     public void repay(Account from, long money) {
-        check(money >= 0 && from.money >= money && credit >= money, from.owner + " cannot repay " + money);
+        if (!(money >= 0 && from.money >= money && credit >= money))
+            throw new IllegalStateException(from.owner + " cannot repay " + money);
         from.money -= money;
         moneyExpected -= money;
         credit -= money;
@@ -82,7 +81,8 @@ public final class Ledger {
 
     /** opens an account, this is the only way to bring money into the economy */
     public Account open(String owner, long money, long goods) {
-        check(money >= 0 && goods >= 0, owner + " cannot start with a negative balance");
+        if (!(money >= 0 && goods >= 0))
+            throw new IllegalStateException(owner + " cannot start with a negative balance");
         Account a = new Account(owner);
         a.money = money;
         a.goods = goods;
@@ -93,17 +93,22 @@ public final class Ledger {
     }
 
     public void pay(Account from, Account to, long money) {
-        check(money >= 0 && from.money >= money, from.owner + " cannot pay " + money);
-        check(!to.closed, to.owner + " is closed");
+        if (!(money >= 0 && from.money >= money))
+            throw new IllegalStateException(from.owner + " cannot pay " + money);
+        if (!(!to.closed))
+            throw new IllegalStateException(to.owner + " is closed");
         from.money -= money;
         to.money += money;
     }
 
     /** goods leave for a buyer in another place, whose money comes here; both ledgers stay complete */
     public void export(Account seller, Ledger other, Account buyer, long goods, long money) {
-        check(goods >= 0 && seller.goods >= goods, seller.owner + " cannot deliver " + goods);
-        check(money >= 0 && buyer.money >= money, buyer.owner + " cannot pay " + money);
-        check(!seller.closed && !buyer.closed, "trade with a closed account");
+        if (!(goods >= 0 && seller.goods >= goods))
+            throw new IllegalStateException(seller.owner + " cannot deliver " + goods);
+        if (!(money >= 0 && buyer.money >= money))
+            throw new IllegalStateException(buyer.owner + " cannot pay " + money);
+        if (!(!seller.closed && !buyer.closed))
+            throw new IllegalStateException("trade with a closed account");
         seller.goods -= goods;
         goodsExpected -= goods;
         buyer.goods += goods;
@@ -115,14 +120,16 @@ public final class Ledger {
     }
 
     public void produce(Account to, long goods) {
-        check(goods >= 0, to.owner + " cannot produce " + goods);
+        if (!(goods >= 0))
+            throw new IllegalStateException(to.owner + " cannot produce " + goods);
         to.goods += goods;
         goodsExpected += goods;
     }
 
     /** goods and money change hands together or not at all */
     public void trade(Account seller, Account buyer, long goods, long money) {
-        check(goods >= 0 && seller.goods >= goods, seller.owner + " cannot deliver " + goods);
+        if (!(goods >= 0 && seller.goods >= goods))
+            throw new IllegalStateException(seller.owner + " cannot deliver " + goods);
         pay(buyer, seller, money);
         seller.goods -= goods;
         buyer.goods += goods;

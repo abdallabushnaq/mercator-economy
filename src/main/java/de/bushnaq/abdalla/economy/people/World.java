@@ -20,6 +20,8 @@ public final class World {
 
     private final long              baseMoney;
     private final int[][]           distance;
+    /** true: no ship can sail or trade */
+    boolean                         blockade;
     private int                     month;
     private final PeopleParams      p;
     final List<PeopleEconomy>       places  = new ArrayList<>();
@@ -30,6 +32,10 @@ public final class World {
     private final double[]          usualFood, usualComfort;
     /** money that families want to spend on every luxury in every place, and what they spent on it this month */
     private final double[][]        wished, soldFor;
+    /** by place and kind of good, null if not made yet this month */
+    private final List<Business>[][] sellers;
+    /** what the businesses of a place sell to and buy from ships, best price first; null after something was traded */
+    private final Offer[][][]       supplies, demands;
     private final List<Trader>      traders = new ArrayList<>();
 
     // counted during one month
@@ -58,12 +64,16 @@ public final class World {
             local.farmOutput *= soil[i];
             PeopleEconomy e = new PeopleEconomy(local, seed * 1000 + i);
             e.world = this;
+            e.place = i;
             places.add(e);
         }
         distance  = new int[p.places][p.places];
         shipYield    = new double[p.places];
         wished       = new double[p.places][p.places];
         soldFor      = new double[p.places][p.places];
+        sellers      = newLists(p.places);
+        supplies     = new Offer[p.places][Trader.LUXURY + 1][];
+        demands      = new Offer[p.places][Trader.LUXURY + 1][];
         usualFood    = places.stream().mapToDouble(e -> e.foodPrice).toArray();
         usualComfort = places.stream().mapToDouble(e -> e.finance == null ? 1 : e.finance.material).toArray();
         double far = 1e-9;
@@ -74,6 +84,19 @@ public final class World {
             for (int k = 0; k < p.places; k++)
                 distance[i][k] = i == k ? 0 : Math.max(1, (int) Math.ceil(p.longestTravel * Math.hypot(position[i][0] - position[k][0], position[i][1] - position[k][1]) / far));
         baseMoney = baseMoney();
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Business>[][] newLists(int places) {
+        List<Business>[][] all = new List[places][];
+        for (int i = 0; i < places; i++)
+            all[i] = newLists();
+        return all;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Business>[] newLists() {
+        return new List[Trader.LUXURY + 1];
     }
 
     private long baseMoney() {
@@ -100,9 +123,14 @@ public final class World {
             for (int i = 0; i < places.size(); i++) {
                 Arrays.fill(wished[i], Double.NaN);
                 Arrays.fill(soldFor[i], 0);
+                sellers[i] = newLists();
+                Arrays.fill(supplies[i], null);
+                Arrays.fill(demands[i], null);
             }
-            trade();
-            luxuryPrices();
+            if (!blockade) {
+                trade();
+                luxuryPrices();
+            }
             watchPrices();
         }
         if (baseMoney() != baseMoney)
@@ -115,7 +143,7 @@ public final class World {
     }
 
     int distance(PeopleEconomy a, PeopleEconomy b) {
-        return distance[places.indexOf(a)][places.indexOf(b)];
+        return distance[a.place][b.place];
     }
 
     // ---------------------------------------------------------------- traders
@@ -187,7 +215,7 @@ public final class World {
         double target = b.expectedSales * (b.farm ? p.stockMonthsFood : p.stockMonthsComfort);
         // half of the normal stock is no emergency yet
         double empty  = target <= 0 ? 0 : Math.clamp(1 - 2 * b.account.goods() / UNIT / target, 0, 1);
-        double usual  = (b.farm ? usualFood : usualComfort)[places.indexOf(e)];
+        double usual  = (b.farm ? usualFood : usualComfort)[e.place];
         return (1 - p.resellMargin) * (b.farm ? Math.max(b.price, usual * (1 + p.urgency * empty)) : b.price);
     }
 
@@ -205,10 +233,14 @@ public final class World {
         return Math.max(0, b.account.goods() / UNIT - 0.5 * target);
     }
 
+    /** only traders come and go while ships trade, so every list is made once a month */
     private List<Business> sellers(PeopleEconomy e, int good) {
-        if (good >= Trader.LUXURY && places.indexOf(e) != good - Trader.LUXURY)
+        if (good >= Trader.LUXURY && e.place != good - Trader.LUXURY)
             return List.of();
-        return e.businesses.stream().filter(b -> good == Trader.FOOD ? b.farm : good == Trader.COMFORT ? b.workshop() : b.luxury).toList();
+        int kind = Math.min(good, Trader.LUXURY);
+        if (sellers[e.place][kind] == null)
+            sellers[e.place][kind] = e.businesses.stream().filter(b -> kind == Trader.FOOD ? b.farm : kind == Trader.COMFORT ? b.workshop() : b.luxury).toList();
+        return sellers[e.place][kind];
     }
 
     private void sell(Trader t) {
@@ -232,6 +264,7 @@ public final class World {
             double cost  = t.paid * goods / own.account.goods();
             double stock = b.account.goods();
             move(t.home, own, t.at, b, goods, money);
+            changed(t.at, t.good);
             t.paid -= cost;
             own.income += money / UNIT - cost;
             b.costs += money / UNIT;
@@ -255,7 +288,7 @@ public final class World {
     private void sellLuxury(Trader t) {
         int      kind = t.good - Trader.LUXURY;
         Business own  = t.business;
-        if (places.indexOf(t.at) == kind)
+        if (t.at.place == kind)
             return;
         double price = t.at.luxuryPrice[kind];
         if (t.waiting <= p.traderPatience && price < t.paid / t.cargo())
@@ -283,8 +316,8 @@ public final class World {
             earned += money / UNIT;
             luxuriesMoved += goods / UNIT;
         }
-        soldFor[places.indexOf(t.at)][kind] += earned;
-        Arrays.fill(wished[places.indexOf(t.at)], Double.NaN);
+        soldFor[t.at.place][kind] += earned;
+        Arrays.fill(wished[t.at.place], Double.NaN);
         double cost = before == 0 ? 0 : t.paid * (before - own.account.goods()) / before;
         t.paid -= cost;
         own.income += earned - cost;
@@ -294,7 +327,7 @@ public final class World {
 
     /** money that families want to spend on this luxury */
     private double wished(PeopleEconomy e, int kind) {
-        int place = places.indexOf(e);
+        int place = e.place;
         // counting again is only needed after a sale
         if (Double.isNaN(wished[place][kind]))
             wished[place][kind] = countWishes(e, kind);
@@ -313,18 +346,23 @@ public final class World {
     private void luxuryPrices() {
         for (PeopleEconomy e : places)
             for (int k = 0; k < e.luxuryPrice.length; k++) {
-                if (places.indexOf(e) == k)
+                if (e.place == k)
                     continue;
                 double unsold = 0;
                 for (Trader t : traders)
                     if (t.idle && t.at == e && t.good == Trader.LUXURY + k)
                         unsold += t.cargo();
                 double left   = wished(e, k);
-                double all    = left + soldFor[places.indexOf(e)][k];
+                double all    = left + soldFor[e.place][k];
                 // only customers with money count
                 double change = unsold > 0 || all < 1e-6 ? -1 : Math.clamp(2 * (left / all - p.luxuryUnmet), -1, 1);
                 e.luxuryPrice[k] = Math.clamp(e.luxuryPrice[k] * (1 + p.luxuryPriceStep * change), 0.1, 50);
             }
+    }
+
+    private void changed(PeopleEconomy e, int good) {
+        supplies[e.place][Math.min(good, Trader.LUXURY)] = null;
+        demands[e.place][Math.min(good, Trader.LUXURY)]  = null;
     }
 
     private static void move(PeopleEconomy from, Business seller, PeopleEconomy to, Business buyer, long goods, long money) {
@@ -363,6 +401,7 @@ public final class World {
             return 0;
         long money = (long) (goods * b.price);
         move(t.at, b, t.home, t.business, goods, money);
+        changed(t.at, t.good);
         b.demand += goods / UNIT;
         b.shipDemand += goods / UNIT;
         b.income += money / UNIT;
@@ -402,13 +441,19 @@ public final class World {
 
     /** average price of a full ship, from the cheapest sellers */
     private Offer supply(PeopleEconomy e, int good, double capacity) {
-        List<Business> list = new ArrayList<>(sellers(e, good));
-        list.sort(Comparator.comparingDouble(b -> b.price));
+        if (good >= Trader.LUXURY && e.place != good - Trader.LUXURY)
+            return new Offer(0, 0);
+        int kind = Math.min(good, Trader.LUXURY);
+        if (supplies[e.place][kind] == null) {
+            List<Business> list = new ArrayList<>(sellers(e, good));
+            list.sort(Comparator.comparingDouble(b -> b.price));
+            supplies[e.place][kind] = list.stream().map(b -> new Offer(spare(b), b.price)).toArray(Offer[]::new);
+        }
         double amount = 0, money = 0;
-        for (Business b : list) {
-            double part = Math.min(spare(b), capacity - amount);
+        for (Offer o : supplies[e.place][kind]) {
+            double part = Math.min(o.amount, capacity - amount);
             amount += part;
-            money += part * b.price;
+            money += part * o.price;
         }
         return new Offer(amount, amount == 0 ? 0 : money / amount);
     }
@@ -421,21 +466,24 @@ public final class World {
                 coming += t.cargo();
         if (good >= Trader.LUXURY) {
             int kind = good - Trader.LUXURY;
-            if (places.indexOf(e) == kind)
+            if (e.place == kind)
                 return new Offer(0, 0);
             double price = e.luxuryPrice[kind];
             return new Offer(Math.clamp(wished(e, kind) / price - coming, 0, capacity), price);
         }
-        List<Business> list = new ArrayList<>(sellers(e, good));
-        list.sort(Comparator.comparingDouble(b -> -offers(e, b)));
+        if (demands[e.place][good] == null) {
+            List<Business> list = new ArrayList<>(sellers(e, good));
+            list.sort(Comparator.comparingDouble(b -> -offers(e, b)));
+            demands[e.place][good] = list.stream().map(b -> new Offer(wants(e, b), offers(e, b))).toArray(Offer[]::new);
+        }
         double amount = 0, money = 0;
-        for (Business b : list) {
-            double part    = wants(e, b);
+        for (Offer o : demands[e.place][good]) {
+            double part    = o.amount;
             double covered = Math.min(part, coming);
             coming -= covered;
             part = Math.min(part - covered, capacity - amount);
             amount += part;
-            money += part * offers(e, b);
+            money += part * o.price;
         }
         return new Offer(amount, amount == 0 ? 0 : money / amount);
     }
@@ -500,7 +548,7 @@ public final class World {
 
     /** a new ship is worth it if prices promise a profit and the ships of this place earn one */
     boolean wantsShip(PeopleEconomy e) {
-        if (!p.trade || shipYield[places.indexOf(e)] < e.finance.requiredYield())
+        if (!p.trade || blockade || shipYield[e.place] < e.finance.requiredYield())
             return false;
         double profit = 0;
         int    n      = 0;

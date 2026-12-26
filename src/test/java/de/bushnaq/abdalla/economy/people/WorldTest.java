@@ -75,4 +75,19 @@ class WorldTest {
             assertEquals(e.businesses.stream().filter(b -> b.trader == null).count(), sellers);
         }
     }
+
+    /** once, a family spent its savings on a luxury and then the same money again on comforts */
+    @Test
+    void nobodySpendsMoneyTwice() {
+        World w = new World(p -> {
+            p.maxWageCut          = 0.03;
+            p.monthsBeforeWageCut = 1;
+        }, 3);
+        for (int m = 0; m < 900; m++) {
+            w.advanceMonth();
+            if (m == 480)
+                for (int i = 0; i < 6; i += 2)
+                    w.places.get(i).setHarvest(0.5);
+        }
+    }
 }

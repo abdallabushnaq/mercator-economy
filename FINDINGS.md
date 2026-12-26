@@ -8,6 +8,8 @@ What we learned while looking for a stable and realistic economy for mercator. S
 - People can starve, but the economy must make that very rare.
 - No stabilizers that do not exist in real life. Banks, risk, rich and poor.
 - **The economy must be alive.** If nobody can starve, stability is easy: do nothing. So we count what moves, not only who survives.
+- **One clock for travel, hunger and the game:** it must be possible to ship food to a world and save its people.
+  Now: a trip takes at most 10 days, people go hungry about 9 months after a failed harvest. Check this after every change of time.
 - Later: a player who follows the same rules, for example buys a weapons factory and sells to both sides of a war.
 
 ## 2. Existing simulations
@@ -191,6 +193,7 @@ Stress tests, 16 economies x 150 years each, all 304 survived:
   - **where the jobs are** (`JobMap`): built, wanted and filled jobs, prices compared to wages, and why businesses do not hire.
 - `market 3 2 luxury 30 1` follows one good (food, comfort or luxury) in one place month by month: price, stock, who buys, jobs
   (here: seed 3, place 2, from year 30, for 1 year). This is how the problem with the luxury price was found.
+- `worlds 6 100` runs stress tests on whole worlds, `without 6 80` switches off one rule at a time, `withouthard` does so in a hard world.
 - An error names the seed, month, step and the last events. The same seed always gives the same history, so it can be repeated.
 - `PeopleParams.auditEveryStep` shows in which step money or goods got lost.
 
@@ -231,5 +234,17 @@ whole code base, not just packaging it. Questions to answer then:
 - How does a player act? By the same rules as every sim: buy, sell, found, own shares, trade.
 - How does a game define its own goods, places and professions? Today farm, workshop, luxury and trader are built into the code.
 - How fast must one step be, and can it run beside the game without stopping it? A month is calculated at once, a game needs small steps.
+- **Size: the goal is 1 million sims**, if computing time allows, while the game graphics need CPU too. mercator has at least 220
+  planets, so about 4500 sims each. Today one sim costs about 6 microseconds per month, so a million need about 6 seconds of one
+  thread per month. In mercator a year now lasts 10 seconds, a month 0.8 seconds.
+- Traders compare all places and all goods. That does not work with 220 places, they should know their neighbourhood.
+- Work must be spread over the days, a month at once makes a game stutter.
 - How is a running economy saved and loaded?
+- Several threads: today one world uses one thread. Places are independent during a month, so each can have its own thread, and
+  ships trade afterwards on one. Results must stay identical. To fix first: new ships are added to a shared list during the month.
+- Speed: first compact lists of numbers instead of objects scattered in memory, then threads, then vector instructions. Those suit
+  ageing, hunger and wages, but not shopping or looking for work, where each decision depends on the one before.
+- Settling in: let a world run before the game starts. Unemployment is 20 to 30% in the first ten years and about level after that,
+  so 20 to 30 years are probably enough. Either calculated for every new game, or shipped as saved worlds.
+  The events of these years are the history of the world, which a game can tell.
 - Our experiments, debug tools and old models should be separate from the library.

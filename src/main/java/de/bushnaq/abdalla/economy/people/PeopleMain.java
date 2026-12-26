@@ -219,6 +219,18 @@ public final class PeopleMain {
             world(number(args, 1, 1), number(args, 2, 50));
             return;
         }
+        if (args.length > 0 && args[0].equals("worlds")) {
+            WorldStress.main(number(args, 1, 8), number(args, 2, 100), args.length > 3 ? args[3] : "");
+            return;
+        }
+        if (args.length > 0 && args[0].equals("withouthard")) {
+            WorldStress.main(WorldStress.hard(WorldStress.WITHOUT), number(args, 1, 6), number(args, 2, 80), args.length > 3 ? args[3] : "");
+            return;
+        }
+        if (args.length > 0 && args[0].equals("without")) {
+            WorldStress.main(WorldStress.WITHOUT, number(args, 1, 6), number(args, 2, 80), args.length > 3 ? args[3] : "");
+            return;
+        }
         if (args.length > 0 && args[0].equals("market")) {
             market(number(args, 1, 1), number(args, 2, 0), args.length > 3 ? args[3] : "luxury", number(args, 4, 20), number(args, 5, 2));
             return;

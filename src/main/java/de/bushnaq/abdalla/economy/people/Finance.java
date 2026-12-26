@@ -530,11 +530,12 @@ final class Finance {
 
     /** every share exists once, and both sides know about it */
     void auditShares() {
+        java.util.Set<Family> known = new java.util.HashSet<>(e.families);
         for (Business b : e.businesses) {
             if (b.sharesOf(b.owner) < 0 || b.holders.containsKey(b.owner) || !b.owner.businesses.contains(b))
                 throw new IllegalStateException(b.name() + " has wrong shares of the owner");
             for (Family f : b.holders.keySet())
-                if (!f.holdings.contains(b) || !e.families.contains(f))
+                if (!f.holdings.contains(b) || !known.contains(f))
                     throw new IllegalStateException(b.name() + " has a shareholder who does not exist or does not know it");
         }
         for (Family f : e.families)

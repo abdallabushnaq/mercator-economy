@@ -17,6 +17,9 @@ final class Family {
     Business             farm;
     /** regular workshops */
     final List<Business> workshops  = new ArrayList<>();
+    /** food for one month, valid if the version is the one of the economy */
+    double               need;
+    int                  needVersion = -1;
     /** money the family wants to spend on every luxury */
     double[]             wishes     = new double[0];
     /** average monthly income after tax */

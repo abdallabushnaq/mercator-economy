@@ -51,6 +51,9 @@ final class Business {
     /** shares of other families */
     final Map<Family, Long> holders = new LinkedHashMap<>();
     long               shares = 1_000_000;
+    /** shares of all other families together, and workers in average workers; -1 if they must be counted again */
+    long               heldByOthers = -1;
+    double             labour       = -1;
     /** money it could not borrow for new buildings or late loans */
     long               wantsMoney;
     double             price;
@@ -82,10 +85,12 @@ final class Business {
     long sharesOf(Family f) {
         if (f != owner)
             return holders.getOrDefault(f, 0L);
-        long sum = shares;
-        for (long n : holders.values())
-            sum -= n;
-        return sum;
+        if (heldByOthers < 0) {
+            heldByOthers = 0;
+            for (long n : holders.values())
+                heldByOthers += n;
+        }
+        return shares - heldByOthers;
     }
 
     /** part of the business that belongs to the family */
@@ -119,12 +124,14 @@ final class Business {
     private void add(Family f, long n) {
         if (n > 0) {
             holders.merge(f, n, Long::sum);
+            heldByOthers = -1;
             f.holdings.add(this);
         }
     }
 
     private void take(Family f, long n) {
         long left = holders.getOrDefault(f, 0L) - n;
+        heldByOthers = -1;
         if (left > 0)
             holders.put(f, left);
         else {
@@ -138,6 +145,7 @@ final class Business {
         for (Family f : holders.keySet())
             f.holdings.remove(this);
         holders.clear();
+        heldByOthers = -1;
     }
 
     String name() {
@@ -150,9 +158,11 @@ final class Business {
     }
 
     double labour() {
+        if (labour >= 0)
+            return labour;
         double sum = 0;
         for (Person p : staff)
             sum += p.skill;
-        return sum;
+        return labour = sum;
     }
 }

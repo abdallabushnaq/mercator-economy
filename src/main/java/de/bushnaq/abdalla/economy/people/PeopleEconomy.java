@@ -41,8 +41,13 @@ public final class PeopleEconomy {
     final Finance finance;
     /** 1 in normal times, less if the harvest fails */
     private double harvest = 1;
+    /** true while people are born, marry and die */
+    private boolean familiesChange = true;
+    private int    needVersion;
     /** null if this is the only place */
     World          world;
+    /** number of this place in the world */
+    int            place;
     /** what foreign luxuries cost here */
     double[]       luxuryPrice;
     double         spentOnLuxuries;
@@ -190,7 +195,10 @@ public final class PeopleEconomy {
         step("tax", this::setTax);
         if (p.government)
             step("wealth tax", this::shareWealth);
+        familiesChange = true;
         step("life and death", this::liveAndDie);
+        familiesChange = false;
+        needVersion++;
         step("audit", ledger::audit);
         if (finance != null)
             finance.auditShares();
@@ -334,6 +342,7 @@ public final class PeopleEconomy {
         // the shares that nobody else holds always belong to the owner
         if (b.holders.remove(f) != null)
             f.holdings.remove(b);
+        b.heldByOthers = -1;
         b.owner = f;
         f.businesses.add(b);
     }
@@ -462,6 +471,7 @@ public final class PeopleEconomy {
         w.employer   = b;
         w.wantedWage = b.wage;
         b.staff.add(w);
+        b.labour = -1;
         hired++;
     }
 
@@ -469,6 +479,7 @@ public final class PeopleEconomy {
         if (w.employer != null) {
             w.wantedWage = w.employer.wage;
             w.employer.staff.remove(w);
+            w.employer.labour = -1;
             w.employer = null;
         }
     }
@@ -525,9 +536,14 @@ public final class PeopleEconomy {
     }
 
     private double need(Family f) {
+        // families only change while people are born, marry and die
+        if (!familiesChange && f.needVersion == needVersion)
+            return f.need;
         double sum = 0;
         for (Person m : f.members)
             sum += appetite(m);
+        f.need        = sum;
+        f.needVersion = needVersion;
         return sum;
     }
 
@@ -552,7 +568,8 @@ public final class PeopleEconomy {
             double saving = finance != null && f.enterprising() ? Math.clamp(spare, 0, finance.savingGoal() * UNIT) : 0;
             long   budget = (long) (p.enterprisingSpendRate * saving + p.spendRate * (spare - saving));
             if (p.luxuryKinds > 0)
-                budget -= saveForLuxuries(f, Math.max(0, budget));
+                // a luxury bought just now can leave less money than was planned for comforts
+                budget = Math.min(budget - saveForLuxuries(f, Math.max(0, budget)), f.account.money());
             if (budget > 0) {
                 long before = f.account.money();
                 long got    = p.variety ? buyVariety(f, workshops, budget) : buy(f, workshops, Long.MAX_VALUE, budget, 3, true);
