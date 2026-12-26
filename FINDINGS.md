@@ -130,6 +130,21 @@ Six places, each with its own soil, harvest, banks and government. One or three 
   The fleet that lives on luxuries is also there when food is needed.
 - Do not decide after one result. With 6 worlds traders looked like a success, with 18 worlds the same version hardly helped.
 
+### Empty jobs
+
+About 29% of the jobs in ordinary workshops and 18% in luxury workshops have no worker (6 worlds, years 20 to 50). We thought that businesses
+build too much. They do not:
+
+- 83 to 88% of the empty jobs had a worker before. The workshop lost customers to a better one.
+- Among ordinary workshops, those that are less than half full have 54 to 59% of all empty jobs.
+- About 80% are empty because there is no demand, 16% because the business is looking for a worker.
+- It probably does not cause unemployment, because these jobs lack customers, not workers. It does not lock up money either: whoever built the
+  workshop paid it to others long ago.
+- Buildings disappear only by wear, 6% a year. That is slow, so the past stays visible for years.
+
+This is competition at work, so we change nothing. Real factories also use only about 80% of what they could on average. Possible later:
+workshops sell unused buildings to those that are full.
+
 ## 5. Let the economy find its own values
 
 Searching for the perfect number is the wrong goal. Real governments do not know it either, they watch and react. Already working like this:
@@ -210,6 +225,7 @@ Start prices 4 times too high cost 1425 lives per world in the first 20 years, 4
   (here: seed 3, place 2, from year 30, for 1 year). This is how the problem with the luxury price was found.
 - `worlds 6 100` runs stress tests on whole worlds, `without 6 80` switches off one rule at a time, `withouthard` does so in a hard world.
 - `compare 24 80 "shares"` runs the same worlds with and without one rule and marks differences that are more than chance.
+- `empty 6 20 30` tells where jobs without a worker come from (6 worlds, from year 20, for 30 years).
 - An error names the seed, month, step and the last events. The same seed always gives the same history, so it can be repeated.
 - `PeopleParams.auditEveryStep` shows in which step money or goods got lost.
 
@@ -233,7 +249,6 @@ Lessons about debugging:
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
 6. **The program stops when a place dies out** ("family is closed"): it cannot handle the last family. Only seen with fast wage cuts in a hard world.
-7. **Many empty jobs:** 28% of the jobs in workshops have no worker, even in normal times. Not yet investigated.
 
 ## 9. Next steps
 

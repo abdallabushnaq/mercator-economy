@@ -48,4 +48,27 @@ class DebugToolsTest {
         }
         assertTrue(w.ships() > 0 && luxuries > 0 && luxuries < spent, luxuries + " of " + spent);
     }
+
+    /** every empty job has one history and one reason, and what is built minus what is lost explains the jobs of today */
+    @Test
+    void emptyJobsAreAllExplained() {
+        PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
+        EmptyJobs     j = new EmptyJobs();
+        for (int m = 0; m < 60; m++)
+            e.advanceMonth();
+        double before = 0, after = 0;
+        for (int m = 0; m < 120; m++) {
+            e.advanceMonth();
+            j.add(e, false);
+            double jobs = e.businesses.stream().filter(Business::workshop).mapToDouble(b -> b.buildings).sum();
+            if (m == 0)
+                before = jobs;
+            after = jobs;
+        }
+        assertTrue(j.empty > 0);
+        assertEquals(j.empty, j.jobs - j.workers, 1e-6 * j.jobs);
+        assertEquals(j.empty, j.neverFilled + j.lost, 1e-6 * j.jobs);
+        assertEquals(j.empty, j.noDemand + j.unprofitable + j.noMoney + j.searching, 1e-6 * j.jobs);
+        assertEquals(after - before, j.founded + j.grown - j.worn - j.closed, 1e-6 * j.jobs);
+    }
 }

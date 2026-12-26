@@ -223,6 +223,24 @@ public final class PeopleMain {
             WorldStress.main(number(args, 1, 8), number(args, 2, 100), args.length > 3 ? args[3] : "");
             return;
         }
+        if (args.length > 0 && args[0].equals("empty")) {
+            int seeds = number(args, 1, 6), from = number(args, 2, 20), years = number(args, 3, 30);
+            List<EmptyJobs[]> found = IntStream.rangeClosed(1, seeds).parallel().mapToObj(seed -> {
+                EmptyJobs[] jobs = {new EmptyJobs(), new EmptyJobs()};
+                World       w    = new World(p -> {}, seed);
+                for (int m = 0; m < 12 * (from + years); m++) {
+                    w.advanceMonth();
+                    if (m >= 12 * from)
+                        for (PeopleEconomy e : w.places)
+                            for (int i = 0; i < 2; i++)
+                                jobs[i].add(e, i == 1);
+                }
+                return jobs;
+            }).toList();
+            for (int i = 0; i < 2 * seeds; i++)
+                System.out.printf("world %d, %s, years %d to %d, %s", i / 2 + 1, i % 2 == 0 ? "comforts" : "luxury", from, from + years, found.get(i / 2)[i % 2]);
+            return;
+        }
         if (args.length > 0 && args[0].equals("compare")) {
             WorldStress.compare(number(args, 1, 24), number(args, 2, 80), args[3]);
             return;
