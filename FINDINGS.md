@@ -158,7 +158,10 @@ Three worlds over 120 years, share of all people who get food aid, by decade:
 - In the long run about 1% need aid. The state pays about 94% of their food, on average they had it for 12 years so far.
 - It is the same in a single place alone, so harvests, traders and luxuries are not the reason.
 - **Consequence:** tests that start to count in year 20 still contain these people until about year 50. In particular the
-  number of starved without food aid is too high. The first people should get relatives, then this test must be repeated.
+  number of starved without food aid is too high.
+- **Fixed:** the first people now have parents, brothers and sisters among each other if the ages fit, and nobody has more children than
+  wanted. Food aid by decade is now 0.4%, 0.7%, 2.1%, 2.3%, 1.6%, 1.1% and about 1% after that. It is a little higher in years 20 to 40
+  than later. `startFamilies = false` gives the old start and exactly the old results.
 
 ## 5. Let the economy find its own values
 
@@ -299,7 +302,6 @@ whole code base, not just packaging it. Questions to answer then:
 - The GPU is an idea for much later. It wants thousands of sims to decide at the same moment, but ours act one after another, because the
   last bread can only be sold once. It would need different markets, and the game graphics already use the GPU. Compact lists help both.
 - Settling in: let a world run before the game starts. Unemployment is 20 to 30% in the first ten years and about level after that,
-  so 20 to 30 years are enough for that. But the first old people without children need food aid until about year 50.
-  Either calculated for every new game, or shipped as saved worlds.
+  so 20 to 30 years are enough for that. Either calculated for every new game, or shipped as saved worlds.
   The events of these years are the history of the world, which a game can tell.
 - Our experiments, debug tools and old models should be separate from the library.

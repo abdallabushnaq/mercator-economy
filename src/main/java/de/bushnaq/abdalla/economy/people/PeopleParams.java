@@ -204,6 +204,8 @@ public final class PeopleParams {
 
     // start
     public int    startPeople         = 1000;
+    /** true: the first people have parents, brothers and sisters among each other */
+    public boolean startFamilies      = true;
     public double moneyPerPerson      = 5;
     public double startPriceFactor    = 1;
     public double startWageFactor     = 1;

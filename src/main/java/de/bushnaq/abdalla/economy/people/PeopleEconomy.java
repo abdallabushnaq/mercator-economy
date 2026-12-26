@@ -22,7 +22,7 @@ public final class PeopleEconomy {
     final         List<Family>   families   = new ArrayList<>();
     final         Ledger         ledger     = new Ledger();
     final         PeopleParams   p;
-    private final List<Person>   people     = new ArrayList<>();
+    final List<Person>           people     = new ArrayList<>();
     final         Random         random;
     final         Account        state;
 
@@ -85,6 +85,8 @@ public final class PeopleEconomy {
             }
         }
         births = 0;
+        if (p.startFamilies)
+            findParents(new Random(seed + 7));
         for (Family f : families) {
             Account old = ledger.open("start", Math.round(f.members.size() * p.moneyPerPerson * UNIT), Math.round(need(f) * UNIT));
             ledger.trade(old, f.account, old.goods(), 0);
@@ -891,6 +893,26 @@ public final class PeopleEconomy {
         Person wife = a.woman ? a : b;
         return wife.age() <= p.lastBirthAge && wife.children.size() < wife.wantedChildren && f.wellFed >= 12 && free(f) > 0
                && (need(f) + p.childAppetite) * foodPrice < affordable * f.income && random.nextDouble() < p.birthChance;
+    }
+
+    /** adults of the start become children of older couples, if one fits by age and wanted another child */
+    private void findParents(Random chance) {
+        List<Person> adults  = new ArrayList<>(people.stream().filter(x -> x.age() >= p.adultAge).toList());
+        List<Person> mothers = adults.stream().filter(x -> x.woman).toList();
+        Collections.shuffle(adults, chance);
+        for (Person x : adults) {
+            Person partner = x.family.members.get(x.woman ? 0 : 1);
+            List<Person> fits = mothers.stream().filter(m -> m.months - x.months >= 20 * 12 && m.months - x.months <= 38 * 12 && m.children.size() < m.wantedChildren
+                                                             && !partner.parents.contains(m)).toList();
+            // nobody fits: the parents are dead
+            if (fits.isEmpty())
+                continue;
+            Person mother = fits.get(chance.nextInt(fits.size()));
+            for (Person parent : mother.family.members.subList(0, 2)) {
+                x.parents.add(parent);
+                parent.children.add(x);
+            }
+        }
     }
 
     private Person birth(Family f, Person father, Person mother) {

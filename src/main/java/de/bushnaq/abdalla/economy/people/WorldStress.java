@@ -204,7 +204,9 @@ final class WorldStress {
             without("luxuries", p -> p.luxuries = false), //
             without("ships with many sellers", p -> p.manySuppliers = false), //
             without("fast ships (100 days)", p -> p.longestTravel = 100), //
-            without("different skills", p -> p.skillSpread = 0));
+            without("different skills", p -> p.skillSpread = 0), //
+            without("families at the start", p -> p.startFamilies = false), //
+            without("families, food aid", p -> p.startFamilies = p.foodAid = false));
 
     private static Experiment without(String rule, Consumer<PeopleParams> setup) {
         return new Experiment(rule, setup, w -> {

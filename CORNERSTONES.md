@@ -4,6 +4,8 @@ Why is this simulation as complex as it is, and not simpler? Every rule below an
 copies from real life, and what goes wrong without it. A rule that cannot answer the last question should go.
 State: December 2026. The history behind it is in [FINDINGS.md](FINDINGS.md).
 
+All numbers here were measured with the old start, where the first people had no relatives. The comparison of everything uses the new one.
+
 ## The goals that force complexity
 
 A stable economy is easy if nobody can starve: do nothing. The complexity comes from wanting all of these at once:
@@ -56,7 +58,7 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 **Food aid, paid by taxes.** The poorest get food, workers and owners pay for it. In real life: welfare. Without it 688 people starve
 per world even in the mild round, and about 1850 more in the first 20 years. The economy itself survives, but starving is no longer rare.
 **These numbers are too high:** the first people have no children who could help them when they are old, see FINDINGS.md, "Who needs food aid".
-Repeat this test once the start is fixed.
+The start is fixed now, this test has to be repeated.
 
 **Prices move in small steps.** At most 5% a month, or up to 30% if customers leave empty-handed. In real life: shops do not double
 prices overnight, customers would leave. Without it prices overshoot, unemployment doubles and most hard worlds collapse.
@@ -133,6 +135,11 @@ shortage and made comforts far too expensive while many jobs stayed empty. Compa
 In the hard round, no difference in these years is more than chance. So stability does not need it. It stays because a factory that appears
 overnight is not realistic, a player should have to plan ahead, and it costs only one line and two settings.
 
+**Different skills.** Some people produce and earn more than others. We expected that this makes people richer or poorer, but it does not: the
+Gini coefficient of wealth is 0.69 with and without it (24 worlds, mild round). Wealth depends on owning businesses, not on skill.
+What it does change is the number of people: 16% more live there if all are equally good, probably because then more families can afford children.
+Stability does not need it. It stays because people are different, and because education needs something to improve later.
+
 ## 3. Needed, but not tested: there is no switch
 
 These are built in so deeply that they cannot be switched off. The reasons come from earlier versions that collapsed (FINDINGS.md, section 3).
@@ -143,25 +150,41 @@ These are built in so deeply that they cannot be switched off. The reasons come 
 - **Only customers who leave empty-handed and have money count as a shortage.** Before, prices exploded.
 - **Interest rises when loans get scarce.** Before, loans grew to 13 times the original money.
 
-## 4. Not proven: candidates for removal
+## 4. Rules that had to prove themselves
 
-Each of these was added for a reason, but the simulation no longer clearly gets worse without it. Other rules may do the job now.
-**This is only a first impression from 6 worlds.** The limit for one borrower was on this list too, until we compared 24 worlds and
-counted what the rule was made for: bank customers who lose money. Check each one like that:
-`PeopleMain compare 24 80 "different skills"`. It marks every difference that is more than chance.
+After the first round (6 worlds) eight rules seemed to make no difference. We compared each of them again with 24 worlds, or 13 worlds over 300
+years, and counted what the rule was made for: `PeopleMain compare 24 80 "shares"` marks every difference that is more than chance.
 
-| Rule | Why we added it | What we see now |
-|---|---|---|
-| Different skills | people are different | no difference in stability, but it makes people richer or poorer |
-| Reacting government, wealth tax | wealth concentrated in few hands | no clear difference: worse in one hard world of six |
-| High bank reserves | credit bubbles | no clear difference: worse in one hard world of six |
+| Rule | Result |
+|---|---|
+| Limit for one borrower, banks share large loans | needed, see section 1 |
+| New businesses may start small | needed, see section 1 |
+| Building takes time | kept for the game, see section 2 |
+| Different skills | kept for the game, see section 2 |
+| Wealth tax | undecided |
+| Limited attention of owners | marked for removal |
+| Regular workshops | marked for removal |
+| High bank reserves | marked for removal |
 
 **The last step is a comparison of everything:** the full set of rules against a version without all the rules we decided to remove, over
 300 years. Rules that are harmless to remove one by one may not be harmless together. Until then every rule keeps its switch.
 
-**Do not remove them all at once.** One rule can hide that another is missing. The order should be: remove one, run all tests with more
-worlds and more years, keep it out if nothing gets worse, then try the next. A rule can also stay because it makes the game more interesting,
-but then that should be the written reason.
+### Undecided: wealth tax
+
+The tax rises if the richest 1% own more than 30%, or if people starve and revolt. Everybody gets an equal part of it.
+13 worlds over 300 years, years 20 to 300:
+
+| | Mild, with | Mild, without | Hard, with | Hard, without |
+|---|---|---|---|---|
+| Richest 1% own | 17.1% | 17.2% | 19.0% | 19.1% |
+| Highest share in any place at any time | 30% | 31% | 51% | 53% |
+| Time with this tax | 0.3% | - | 25% | - |
+| Worlds where more than 10 people starved | 1 of 13 | 1 of 13 | 2 of 13 | 6 of 13 |
+
+- It does **not** do what it was made for: the richest own the same without it. Perhaps because it only takes cash, not businesses.
+- In good times it is not needed. Shares spread wealth well enough.
+- In the hard world fewer people starve with it, perhaps because the poor get a part of the money. But 13 worlds are too few to be sure.
+- Before deciding: more hard worlds, with the new start.
 
 ### Marked for removal: limited attention of owners
 
@@ -205,6 +228,23 @@ they visit three random workshops every month and still spend more at the cheape
 - The regular **farm** is different and stays: without it unemployment rises (section 1).
 
 Still open: only tested over 80 years. The comparison of everything covers 300.
+
+### Marked for removal: high bank reserves
+
+Banks must hold half of all money as money that was not created by loans. We added it because loans once grew to 13 times the original
+money. 24 worlds, years 20 to 80, compared with a reserve of only 5%:
+
+| | Mild, with | Mild, without | Hard, with | Hard, without |
+|---|---|---|---|---|
+| Loans compared to the original money | 0.15 | 0.15 | 0.07 | 0.07 |
+| Highest in any place at any time | 0.39 | 0.39 | 0.28 | 0.27 |
+| Interest per year | 3.2% | 3.0% | 3.1% | 3.0% |
+| Unemployment | 6.6% | 6.6% | 7.8% | 7.7% |
+
+- The rule allows loans up to 1.0 times the original money. They never came close, so it never has to stop anybody.
+- Today other limits hold loans back: what a business is worth, what it earns, and the own funds of the banks.
+- Interest hardly ever rises above its lowest value, so "interest rises when loans get scarce" (section 3) does little today either.
+- A player who borrows a lot could change this. Then we have to look again.
 
 ## Rules for new rules
 

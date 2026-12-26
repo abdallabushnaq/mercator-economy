@@ -123,4 +123,29 @@ class PeopleEconomyTest {
         for (PeopleMain.Run r : run("tycoons, government", 150))
             assertHealthy(r);
     }
+
+    @Test
+    void firstPeopleHaveFamilies() {
+        PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
+        int old = 0, withChildren = 0;
+        for (Person x : e.people) {
+            assertTrue(x.parents.isEmpty() || x.parents.size() == 2);
+            for (Person parent : x.parents) {
+                assertTrue(parent.children.contains(x));
+                assertTrue(parent.age() - x.age() >= 17, parent.age() + " and " + x.age());
+                assertNotSame(x, parent);
+            }
+            // nobody is married to a brother or sister
+            if (x.age() >= 18 && !x.parents.isEmpty())
+                for (Person other : x.family.members)
+                    assertTrue(other == x || other.age() < 18 || java.util.Collections.disjoint(other.parents, x.parents));
+            if (x.woman)
+                assertTrue(x.children.size() <= Math.max(2, x.wantedChildren));
+            if (x.age() >= 65) {
+                old++;
+                withChildren += x.children.isEmpty() ? 0 : 1;
+            }
+        }
+        assertTrue(withChildren > 0.7 * old, withChildren + " of " + old);
+    }
 }
