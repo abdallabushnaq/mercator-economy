@@ -132,4 +132,22 @@ class WorldTest {
         assertEquals(60, w.result().founded());
         assertEquals(e.p.farms, w.result().fewest());
     }
+
+    @Test
+    void creditWatchFindsTheCrash() {
+        PeopleEconomy           e = new PeopleEconomy(new PeopleParams(), 1);
+        WorldStress.CreditWatch w = new WorldStress.CreditWatch(1);
+        PeopleStats             s = e.advanceMonth();
+        for (int m = 0; m < 13; m++) {
+            // half of the money is loans, a year later loans have fallen by 75%
+            double loans = m < 12 ? 100 : 25;
+            w.add(java.util.List.of(new PeopleStats(s.people(), 0, 0, 0, 0, 0, m < 12 ? 1 : 1.12, 1, 0, 0, 0, 0, 0, 0, 0, 0, loans, 100 + loans, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)), java.util.List.of(0.05));
+        }
+        WorldStress.Credit c = w.result();
+        assertEquals(1, c.highest(), 1e-9);
+        assertEquals(0.75, c.crash(), 1e-9);
+        assertEquals(0.05, c.interest(), 1e-9);
+        assertEquals(0.01, c.foodJump(), 1e-9);
+        assertEquals(0, c.wageJump(), 1e-9);
+    }
 }
