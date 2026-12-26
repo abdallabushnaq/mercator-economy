@@ -1,0 +1,129 @@
+# Cornerstones
+
+Why is this simulation as complex as it is, and not simpler? Every rule below answers three questions: what it does, what it
+copies from real life, and what goes wrong without it. A rule that cannot answer the last question should go.
+State: December 2026. The history behind it is in [FINDINGS.md](FINDINGS.md).
+
+## The goals that force complexity
+
+A stable economy is easy if nobody can starve: do nothing. The complexity comes from wanting all of these at once:
+
+1. People **can** starve, but it is very rare.
+2. The economy is **alive**: goods, jobs and money keep moving.
+3. **No stabilizers that do not exist in real life.** Every rule needs a counterpart in the real world.
+4. There are rich and poor, and businesses to own, so that a player can use economic strategies under the same rules as every sim.
+5. A ship can bring food to a starving world in time to save its people.
+
+## How we tested
+
+We switched off one rule at a time in worlds of six places, 6 worlds and 80 years each:
+
+- **Mild round:** half of the places lose half of a harvest in year 40. Command: `PeopleMain without 6 80`
+- **Hard round:** farms always produce 30% less, and half of all businesses close in year 40. Command: `PeopleMain withouthard 6 80`
+
+"Starved" is per world after year 20. "Survived" means that all six places still have at least 250 people at the end.
+**Six worlds are few.** In the hard round one single bad world can decide the average: even with all rules, 69 people starved in one
+world and almost nobody in the others. So we only call a rule needed if the difference is large or shows in many worlds.
+
+| Switched off | Mild: starved | Mild: unemployment | Hard: survived | Hard: starved | Hard: unemployment |
+|---|---|---|---|---|---|
+| **nothing** | 0 | 6.6% | 6 of 6 | 12 | 7.7% |
+| food aid | **688** | 6.5% | 6 of 6 | **924** | 7.6% |
+| slow wage cuts | **641** | 7.4% | **a place died out** | - | - |
+| careful price changes | **455** | **12.5%** | **2 of 6** | **2647** | **13.6%** |
+| trade | **22** | 8.6% | **1 of 6** | **217** | 9.9% |
+| factories, banks and trade | **17** | 7.0% | 4 of 6 | 67 | 7.5% |
+| luxuries | 0 | 6.9% | 5 of 6 | 212 | 8.7% |
+| ships buy from many sellers | 0 | **11.9%** | 6 of 6 | 83 | 10.1% |
+| fast ships (100 days instead of 10) | 4 | 8.1% | 6 of 6 | 40 | 10.1% |
+| regular farm | 0 | 8.0% | 5 of 6 | 131 | **10.8%** |
+| only children a family can afford | 0 | 7.3% | 6 of 6 | 147 | 10.1% |
+| parents adapt | 0 | 6.7% | 5 of 6 | 44 | 7.7% |
+| several regular workshops, not one | 0 | 6.3% | 5 of 6 | 215 | 8.3% |
+| regular workshops at all | 1 | 6.1% | 6 of 6 | 3 | 7.6% |
+| shares | 0 | 6.6% | 6 of 6 | 4 | 7.2% |
+| spending on variety | 0 | 6.7% | 6 of 6 | 5 | 7.5% |
+| reacting government | 0 | 6.7% | 6 of 6 | 65 | 7.7% |
+| bank reserves (5% instead of 50%) | 1 | 6.6% | 6 of 6 | 46 | 7.8% |
+| limit for one borrower | 0 | 6.7% | 6 of 6 | 0 | 6.8% |
+| building takes time | 0 | 6.8% | 6 of 6 | 0 | 8.2% |
+| small first farms | 1 | 6.4% | 6 of 6 | 19 | 7.2% |
+| limited attention of owners | 0 | 6.7% | 6 of 6 | 2 | 7.7% |
+| different skills | 1 | 6.9% | 6 of 6 | 10 | 8.3% |
+
+## 1. Needed: the economy breaks without them
+
+**Food aid, paid by taxes.** The poorest get food, workers and owners pay for it. In real life: welfare. Without it 688 people starve
+per world even in the mild round, and about 1850 more in the first 20 years. The economy itself survives, but starving is no longer rare.
+
+**Prices move in small steps.** At most 5% a month, or up to 30% if customers leave empty-handed. In real life: shops do not double
+prices overnight, customers would leave. Without it prices overshoot, unemployment doubles and most hard worlds collapse.
+
+**Wages fall slowly.** A business cuts wages by at most 1% a month, and only after a year with enough workers. In real life: wages
+hardly ever fall. Without it workers can buy less, businesses sell less and cut wages again. Places shrink to 40% of their size.
+
+**Trade between places.** Each place has its own soil and harvests. In real life: trade evens out bad harvests. Without it people starve in
+every famine and only 1 of 6 hard worlds survives.
+
+**Goods worth trading.** Every place makes one luxury that nobody else makes. In real life: specialties. Food alone feeds about 5 ships,
+luxuries feed 26. This fleet is there when a famine comes, and traders earn a living in normal years.
+
+**Ships are fast compared to hunger.** A trip takes at most 10 days, people go hungry about 9 months after a failed harvest. With trips of
+up to 100 days, 148 people per world starve in the first 20 years, and four times as many ships are needed.
+
+**Steady customers for farms and workshops of luxuries.** Families have a regular farm and leave it if another one is clearly cheaper. Ships
+buy a bit from many workshops instead of emptying the cheapest. In real life: habits and long-standing suppliers. Without it sales jump up
+and down, and businesses keep hiring and dismissing people: unemployment is up to twice as high.
+
+**Children cost money.** Couples only have children they can afford. In real life: families plan. Without it the population grows until food
+is short: 2.8 times as many people in the hard round, more hunger and more unemployment.
+
+**Parents adapt.** What counts as affordable follows what other families pay. In real life: standards of living differ between times.
+Without it nothing happens in good times, but in the hard round places shrink by more than a third, one down to 117 people.
+
+## 2. Needed for the game, not for stability
+
+**Businesses with owners, banks and loans.** A simpler economy without them has no more unemployment. But then nobody can get rich, found, lose
+or inherit anything, and a player has nothing to do. We could not test this alone, because traders need owners and loans too.
+
+**Shares.** They spread wealth: without them the richest 1% own 26% instead of 18%, in the hard round 35% instead of 25%. They also let a player
+take over a business.
+
+**Spending on variety.** Families split their money between several workshops. Without it there are a third fewer purchases. This is what
+makes the economy lively, not what keeps it alive.
+
+## 3. Needed, but not tested: there is no switch
+
+These are built in so deeply that they cannot be switched off. The reasons come from earlier versions that collapsed (FINDINGS.md, section 3).
+
+- **Every coin and every good is counted**, every month. New money only comes from loans. This is how we found money that vanished.
+- **Hungry people take any farm work.** Before, everybody starved while having a job.
+- **Good profits attract more production.** Before, food prices rose forever.
+- **Only customers who leave empty-handed and have money count as a shortage.** Before, prices exploded.
+- **Interest rises when loans get scarce.** Before, loans grew to 13 times the original money.
+
+## 4. Not proven: candidates for removal
+
+Each of these was added for a reason, but the simulation no longer clearly gets worse without it. Other rules may do the job now.
+
+| Rule | Why we added it | What we see now |
+|---|---|---|
+| Limit for one borrower, banks share large loans | large loans could sink a bank | no difference |
+| Building takes time | large orders looked like a shortage and raised prices | no difference |
+| Small first farms | nobody could found a full-size farm | no clear difference |
+| Limited attention of owners | few families owned everything | hardly any difference, probably because shares spread wealth |
+| Regular workshops | regular customers like for farms | no loyalty works as well as three; loyalty to a single one is worse |
+| Different skills | people are different | no difference in stability, but it makes people richer or poorer |
+| Reacting government, wealth tax | wealth concentrated in few hands | no clear difference: worse in one hard world of six |
+| High bank reserves | credit bubbles | no clear difference: worse in one hard world of six |
+
+**Do not remove them all at once.** One rule can hide that another is missing. The order should be: remove one, run all tests with more
+worlds and more years, keep it out if nothing gets worse, then try the next. A rule can also stay because it makes the game more interesting,
+but then that should be the written reason.
+
+## Rules for new rules
+
+1. It has a counterpart in real life.
+2. It gets a switch, and an entry in `WorldStress.WITHOUT`.
+3. We write down here what goes wrong without it.
+4. One change at a time, and no decision after a single result.

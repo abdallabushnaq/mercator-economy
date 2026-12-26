@@ -1,6 +1,7 @@
 # Findings
 
 What we learned while looking for a stable and realistic economy for mercator. State: December 2026.
+Why each rule exists and what breaks without it is in [CORNERSTONES.md](CORNERSTONES.md).
 
 ## 1. What we want
 
@@ -180,6 +181,20 @@ Stress tests, 16 economies x 150 years each, all 304 survived:
 - Parents accept less than what children cost today. Families then have too few children and the population slowly dies out.
 - Nonsense input: jobless people who ask for more pay every month.
 
+Whole worlds with six places and traders, 6 worlds x 100 years each, all survived. Six normal worlds also survived 300 years without starvation.
+
+| Test, in all places at once | Starved per world after year 20 | Worst year for unemployment |
+|---|---|---|
+| Normal | 0 | 15% |
+| Farms produce 30% less, forever | 0 | 18% |
+| No trade for 5 years | 0 | 35% |
+| Half of all businesses closed | 0 | 39% |
+| No loans for a year | 0 | 15% |
+| Half a harvest for a year | 66, ships cannot help if nobody has food to spare | 24% |
+| No food aid | 950 | 18% |
+
+Start prices 4 times too high cost 1425 lives per world in the first 20 years, 4 times too low 152. After that nobody starves.
+
 ## 7. How to find problems
 
     java -cp target/classes de.bushnaq.abdalla.economy.people.PeopleMain debug 1 200 "half harvest, 1 year"
@@ -215,6 +230,7 @@ Lessons about debugging:
 3. **One fixed limit for parents**, see section 5. More people now live close to it, so a failed harvest hurts more.
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
 5. **Only cash is taxed** by the wealth tax.
+6. **The program stops when a place dies out** ("family is closed"): it cannot handle the last family. Only seen with fast wage cuts in a hard world.
 
 ## 9. Next steps
 
@@ -244,6 +260,8 @@ whole code base, not just packaging it. Questions to answer then:
   ships trade afterwards on one. Results must stay identical. To fix first: new ships are added to a shared list during the month.
 - Speed: first compact lists of numbers instead of objects scattered in memory, then threads, then vector instructions. Those suit
   ageing, hunger and wages, but not shopping or looking for work, where each decision depends on the one before.
+- The GPU is an idea for much later. It wants thousands of sims to decide at the same moment, but ours act one after another, because the
+  last bread can only be sold once. It would need different markets, and the game graphics already use the GPU. Compact lists help both.
 - Settling in: let a world run before the game starts. Unemployment is 20 to 30% in the first ten years and about level after that,
   so 20 to 30 years are probably enough. Either calculated for every new game, or shipped as saved worlds.
   The events of these years are the history of the world, which a game can tell.
