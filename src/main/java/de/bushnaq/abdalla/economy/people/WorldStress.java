@@ -286,6 +286,25 @@ final class WorldStress {
         }
     }
 
+    /** every famine with more than 10 dead in the hard round and what its place looked like, from 24 months before to 12 months after the first death */
+    static List<FamineWatch> famines(int seeds, int years, java.util.function.Consumer<PeopleParams> setup, boolean hard) {
+        return IntStream.rangeClosed(1, seeds).parallel().mapToObj(seed -> {
+            World       w     = new World(p -> {
+                if (hard)
+                    p.farmOutput *= 0.7;
+                setup.accept(p);
+            }, seed);
+            FamineWatch watch = new FamineWatch(w.places.size());
+            for (int m = 0; m < years * 12; m++) {
+                List<PeopleStats> stats = w.advanceMonth();
+                watch.add(w, stats, w.places.stream().mapToDouble(e -> e.importedFood).toArray());
+                if (hard && m == years / 2 * 12)
+                    w.places.forEach(e -> e.crash(0.5));
+            }
+            return watch;
+        }).toList();
+    }
+
     static double mean(double[] x) {
         return java.util.Arrays.stream(x).average().orElse(0);
     }

@@ -2,6 +2,8 @@ package de.bushnaq.abdalla.economy.people;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class DebugToolsTest {
@@ -101,5 +103,27 @@ class DebugToolsTest {
         // every woman without obstacle has a child with the chance of the settings
         double expected = c.why.get("can have a child") * e.p.birthChance;
         assertTrue(c.births > 0.7 * expected && c.births < 1.3 * expected, c.births + " births, expected " + expected);
+    }
+
+    /** the tool finds every death by hunger and knows the time before it */
+    @Test
+    void famineWatchFindsEveryFamine() {
+        World       w     = new World(p -> p.harvestInPrice = false, 105);
+        FamineWatch watch = new FamineWatch(w.places.size());
+        int         dead  = 0;
+        for (int m = 0; m < 168; m++) {
+            List<PeopleStats> stats = w.advanceMonth();
+            dead += stats.stream().mapToInt(PeopleStats::starved).sum();
+            watch.add(w, stats, w.places.stream().mapToDouble(e -> e.importedFood).toArray());
+            if (m == 120)
+                w.places.forEach(e -> e.setHarvest(0.4));
+        }
+        assertTrue(dead > 100, dead + " starved");
+        assertEquals(dead, watch.famines.stream().mapToInt(f -> f.dead).sum());
+        for (FamineWatch.Famine f : watch.famines) {
+            assertTrue(f.at(0).starved() > 0);
+            assertEquals(0, f.at(-1).starved());
+            assertEquals(f.start - FamineWatch.BEFORE, f.at(-FamineWatch.BEFORE).month());
+        }
     }
 }

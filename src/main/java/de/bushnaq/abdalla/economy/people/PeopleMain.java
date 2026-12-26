@@ -256,6 +256,18 @@ public final class PeopleMain {
                 System.out.printf("world %d, %s, years %d to %d, %s", i / 2 + 1, i % 2 == 0 ? "comforts" : "luxury", from, from + years, found.get(i / 2)[i % 2]);
             return;
         }
+        // worlds, years
+        if (args.length > 0 && args[0].equals("famines")) {
+            List<FamineWatch> all = WorldStress.famines(Integer.parseInt(args[1]), Integer.parseInt(args[2]), p -> {}, true);
+            for (int i = 0; i < all.size(); i++)
+                for (FamineWatch.Famine f : all.get(i).famines)
+                    if (f.dead > 10) {
+                        System.out.printf(Locale.ROOT, "%nworld %d place %d: %d starved from year %.1f to %.1f%n", i + 1, f.place, f.dead, f.start / 12.0, f.last / 12.0);
+                        for (int m : new int[]{-24, -18, -12, -9, -6, -4, -2, -1, 0, 1, 2, 4, 8, 12})
+                            System.out.println("  " + f.at(m));
+                    }
+            return;
+        }
         if (args.length > 0 && args[0].equals("compare")) {
             WorldStress.compare(number(args, 1, 24), number(args, 2, 80), args[3], args.length > 4 ? args[4] : "");
             return;

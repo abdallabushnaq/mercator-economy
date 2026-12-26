@@ -379,7 +379,7 @@ public final class PeopleEconomy {
             ledger.pay(b.account, b.owner.account, left);
     }
 
-    private double output(Business b, double labour) {
+    double output(Business b, double labour) {
         if (!b.farm)
             return finance == null || labour <= p.manageable ? labour : labour * Math.pow(p.manageable / labour, p.mismanagement);
         double land    = land(b);

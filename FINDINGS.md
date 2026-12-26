@@ -166,6 +166,37 @@ In normal times a wage buys about 3% less food and unemployment is 0.2 points hi
 - *Dismiss workers instead of raising the price:* 1,601 instead of 590 starved. Both together is also worse than the price alone.
 - *Owners help while customers leave empty-handed:* ends too early, the farms stop a little later.
 
+### Famines in the hard world: lost farmland
+
+In the hard round farms produce 30% less, and in the middle year every business closes with a chance of 50%. 26 worlds over 80 years:
+**all 12 famines began within 5 years after that disaster**, 9 of them within a year, none at another time.
+
+By chance some places keep only a few of their 12 farms:
+
+| Farms left | Places | With a famine | Starved per place |
+|---|---|---|---|
+| 0 to 2 | 6 | 4 | 56 |
+| 3 to 4 | 28 | 5 | 33 |
+| 5 to 6 | 63 | 1 | 0.5 |
+| 7 or more | 59 | 0 | 0 |
+
+What happens there: a farm that closes takes its fields with it. Over 400 people then work on land for 30, and each of them grows very little.
+Families have money for years of food, but new fields come slowly: a year later the average place has no more land than right after the disaster.
+
+What the disaster destroys was changed to find the cause:
+
+| Disaster | Starved per world | Worlds with a famine |
+|---|---|---|
+| As it is | 50 | 7 of 26 |
+| Only workshops close | 0 | 0 of 26 |
+| Farms lose all workers and all food in store, but the fields stay | **0** | **0 of 26** |
+| Farms close, but their food in store is kept | 30 | 6 of 26 |
+| Exactly 6 of 12 farms close, no bad luck | 7 | 4 of 26 |
+
+- **The cause is the lost land.** In real life fields do not vanish when a farm goes bankrupt, a neighbour or a new farmer takes them.
+- Families at the start are not the reason: 7 of 26 worlds with them and 4 of 26 without is within chance.
+- Tool: `PeopleMain famines 26 80` shows every famine and its place from 24 months before to 12 months after the first death.
+
 ### More workshops make food dearer
 
 Without regular workshops fewer people live in a world. The other two rules that we removed make almost no difference to that.
