@@ -89,4 +89,17 @@ class DebugToolsTest {
         assertEquals(people, a.people, 1e-6);
         assertEquals(a.aided, a.kinds.values().stream().mapToDouble(k -> k.aided).sum(), 1e-6);
     }
+
+    /** only a woman for whom the tool finds no obstacle gets a child, and every woman has one reason */
+    @Test
+    void childMapKnowsWhoCanHaveAChild() {
+        PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
+        ChildMap      c = new ChildMap();
+        for (int m = 0; m < 60; m++)
+            c.add(e, e.advanceMonth());
+        assertEquals(c.women, c.why.values().stream().mapToInt(x -> x).sum());
+        // every woman without obstacle has a child with the chance of the settings
+        double expected = c.why.get("can have a child") * e.p.birthChance;
+        assertTrue(c.births > 0.7 * expected && c.births < 1.3 * expected, c.births + " births, expected " + expected);
+    }
 }

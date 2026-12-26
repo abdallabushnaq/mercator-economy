@@ -166,6 +166,28 @@ In normal times a wage buys about 3% less food and unemployment is 0.2 points hi
 - *Dismiss workers instead of raising the price:* 1,601 instead of 590 starved. Both together is also worse than the price alone.
 - *Owners help while customers leave empty-handed:* ends too early, the farms stop a little later.
 
+### More workshops make food dearer
+
+Without regular workshops fewer people live in a world. The other two rules marked for removal make almost no difference to that.
+8 worlds, average of years 150 to 200, all differences larger than chance unless noted:
+
+| | With regular workshops | Without |
+|---|---|---|
+| People per place | 2,909 | 2,723 |
+| Businesses per place | 107 | 177 |
+| New jobs per person and year | 0.33 | 0.36 |
+| Farm wage, compared to the average wage | 1.03 | 1.10 |
+| Food price in wages | 0.277 | 0.284 (just below the limit for chance) |
+| Births per place and year | 33 | 30 |
+
+- Farms do not take a higher profit: the price compared to the cost of the last worker is the same (1.18 and 1.19).
+- Farms get the workers they want in both versions, but have to pay more for them. Also true for places with the same number of people.
+- Above a price of 0.26 wages the population grows or shrinks equally fast in both versions at the same price. So the price of food decides.
+- Both versions stop growing: after 200 years at about 17,600 and 16,100 people per world. Nobody starves.
+
+Likely reason, not tested by an experiment: without regular customers a new small workshop finds buyers at once, so many more survive, and
+they compete with the farms for workers. Tool: `ChildMap` shows why women have no further child.
+
 ### Who needs food aid
 
 Three worlds over 120 years, share of all people who get food aid, by decade:

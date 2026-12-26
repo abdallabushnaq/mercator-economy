@@ -188,7 +188,8 @@ harvest, so it has to be repeated:
 | Businesses of the biggest owner in a place | 3.2 | 8.9 | 2.8 | 6.0 |
 | Bank customers lost money, times | 9.0 | **1.8** | 8.0 | **3.4** |
 
-The simpler version is safer in the hard world. Its price: 12% fewer people in the mild world, we do not know why yet, and bigger owners.
+The simpler version is safer in the hard world. Its price: 12% fewer people in the mild world, and bigger owners. The people are
+missing because of regular workshops, see FINDINGS.md, "More workshops make food dearer".
 
 ### Probably not needed: wealth tax
 
