@@ -1,0 +1,51 @@
+package de.bushnaq.abdalla.economy.people;
+
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class DebugToolsTest {
+    private static World world(int years) {
+        World w = new World(p -> {}, 1);
+        for (int m = 0; m < 12 * years; m++)
+            w.advanceMonth();
+        return w;
+    }
+
+    /** if a new kind of business or account is forgotten, its money is missing here */
+    @Test
+    void moneyMapFindsEveryCoin() {
+        World w = world(6);
+        for (int m = 0; m < 24; m++) {
+            w.advanceMonth();
+            MoneyMap map = MoneyMap.of(w);
+            assertEquals(map.total, map.money.values().stream().mapToLong(Long::longValue).sum());
+        }
+        MoneyMap map = MoneyMap.of(w);
+        for (MoneyMap.Holder h : MoneyMap.Holder.values())
+            assertTrue(map.count.get(h) > 0, h + " is empty\n" + map);
+    }
+
+    @Test
+    void jobMapFindsEveryWorker() {
+        World  w       = world(6);
+        JobMap map     = JobMap.of(w);
+        int    workers = w.places.stream().mapToInt(e -> e.businesses.stream().mapToInt(b -> b.staff.size()).sum()).sum();
+        assertEquals(workers, map.employed);
+        assertEquals(w.places.stream().mapToInt(e -> e.businesses.size()).sum(), map.kinds.values().stream().mapToInt(k -> k.businesses).sum());
+    }
+
+    /** ships sell after the places finished their month, this must still be counted */
+    @Test
+    void shipSalesAreCounted() {
+        World  w     = world(10);
+        double spent = 0, luxuries = 0;
+        for (int m = 0; m < 12; m++) {
+            for (PeopleStats s : w.advanceMonth())
+                spent += s.spent();
+            for (PeopleEconomy e : w.places)
+                luxuries += e.spentOnLuxuries;
+        }
+        assertTrue(w.ships() > 0 && luxuries > 0 && luxuries < spent, luxuries + " of " + spent);
+    }
+}

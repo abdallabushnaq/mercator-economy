@@ -134,6 +134,48 @@ public final class PeopleParams {
     /** share of the money above the reserve that a family puts into shares each month */
     public double  shareSaving           = 0.05;
 
+    // places and traders, only used by World
+    public int     places                = 6;
+    public boolean trade                 = true;
+    /** how much better or worse than average the soil of a place can be, forever */
+    public double  soilSpread            = 0.2;
+    /** typical difference of a harvest from the average, every place has its own every year */
+    public double  harvestSpread         = 0.15;
+    public double  worstHarvest          = 0.4;
+    public double  bestHarvest           = 1.4;
+    /** days to the farthest place; ships move every day, everything else happens once a month */
+    public int     longestTravel         = 10;
+    /** true: every place makes one luxury that no other place can make */
+    public boolean luxuries              = true;
+    /** number of different luxuries and the one made here, set by World; 0 if there are none */
+    public int     luxuryKinds           = 0;
+    public int     ownLuxury             = 0;
+    /** a family that spends this much per person and month beyond food spends half of it on luxuries, richer ones more */
+    public double  luxuryTaste           = 0.3;
+    /** months for which people keep money for a luxury they cannot get */
+    public int     luxuryPatience        = 6;
+    public double  luxuryPriceStep       = 0.05;
+    /** the price rises if more than this share of the money for a luxury could not be spent, and falls otherwise */
+    public double  luxuryUnmet           = 0.2;
+    /** workshops that make luxuries at the start */
+    public int     luxuryWorkshops       = 6;
+    /** one ship, one crew */
+    public double  shipCrew              = 5;
+    public double  cargoPerCrew          = 100;
+    /** months a new trader tries, and the monthly chance to give up after that if there is no profit */
+    public int     patience              = 24;
+    public double  giveUpChance          = 0.1;
+    /** local farms and workshops resell what they buy from traders for this much more */
+    public double  resellMargin          = 0.1;
+    /** a farm or workshop with empty stores pays traders this much more than usual, and passes it on to its customers */
+    public double  urgency               = 0;
+    /** how much more expensive traders expect food to get when stores run empty after a failed harvest */
+    public double  foresight             = 1;
+    /** months a trader waits for a price that covers the cost of the cargo */
+    public int     traderPatience        = 3;
+    /** a trip must earn at least this share of the wages of the crew */
+    public double  worthwhileTrip        = 0.5;
+
     // state
     public boolean foodAid            = true;
     public double  maxTax             = 0.4;

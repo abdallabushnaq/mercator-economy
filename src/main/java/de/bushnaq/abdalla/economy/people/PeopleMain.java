@@ -175,6 +175,24 @@ public final class PeopleMain {
         return args.length > i ? Integer.parseInt(args[i]) : otherwise;
     }
 
+    /** several places with traders: every ten years the state of every place, who holds the money and where the jobs are */
+    private static void world(int seed, int years) {
+        World w = new World(p -> {}, seed);
+        for (int m = 1; m <= years * 12; m++) {
+            List<PeopleStats> stats = w.advanceMonth();
+            if (m % 120 != 0)
+                continue;
+            System.out.printf(Locale.ROOT, "%n===== year %d, %d people, %d ships%n", m / 12, stats.stream().mapToInt(PeopleStats::people).sum(), w.ships());
+            for (int i = 0; i < stats.size(); i++) {
+                PeopleStats s = stats.get(i);
+                System.out.printf(Locale.ROOT, "place %d: %5d people, %4.1f%% unemployed, %3d hungry, harvest %3.0f%%, food %.3f, wage %.2f, money %.0f, %d businesses%n", i, s.people(), 100 * s.unemployment(), s.hungry(),
+                        100 * w.places.get(i).harvest(), s.foodPrice(), s.wage(), s.money(), s.businesses());
+            }
+            System.out.print(MoneyMap.of(w));
+            System.out.print(JobMap.of(w));
+        }
+    }
+
     public static void main(String[] args) throws IOException {
         if (args.length > 0 && args[0].equals("debug")) {
             debug(args.length > 3 ? find(args[3]) : EXPERIMENTS.getFirst(), number(args, 1, 1), number(args, 2, 200), Path.of("reports"));
@@ -182,6 +200,10 @@ public final class PeopleMain {
         }
         if (args.length > 0 && args[0].equals("follow")) {
             follow(number(args, 1, 1), number(args, 2, 20), number(args, 3, 0), number(args, 4, 5));
+            return;
+        }
+        if (args.length > 0 && args[0].equals("world")) {
+            world(number(args, 1, 1), number(args, 2, 50));
             return;
         }
         if (args.length > 0 && args[0].equals("trace")) {

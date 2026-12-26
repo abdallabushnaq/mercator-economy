@@ -24,7 +24,7 @@ public final class PeopleEconomy {
     final         PeopleParams   p;
     private final List<Person>   people     = new ArrayList<>();
     final         Random         random;
-    private final Account        state;
+    final         Account        state;
 
     /** share of the income that food may cost a family with one more child */
     private double affordable;
@@ -41,6 +41,15 @@ public final class PeopleEconomy {
     final Finance finance;
     /** 1 in normal times, less if the harvest fails */
     private double harvest = 1;
+    /** null if this is the only place */
+    World          world;
+    /** what foreign luxuries cost here */
+    double[]       luxuryPrice;
+    double         spentOnLuxuries;
+    private int    shipPurchases;
+    private double shipSales;
+    /** food that traders brought this month */
+    double         importedFood;
     private double taxRate;
     private double taxedPerMonth;
 
@@ -91,10 +100,13 @@ public final class PeopleEconomy {
             b.expectedSales = sales;
             b.buildings     = farm ? p.landPerFarm : 1.4 * jobs;
             b.months        = 24;
+            b.luxury        = p.luxuryKinds > 0 && i >= p.farms + p.workshops - p.luxuryWorkshops;
             b.owner         = enterprisingFamily();
             b.owner.businesses.add(b);
             businesses.add(b);
         }
+        luxuryPrice = new double[p.luxuryKinds];
+        Arrays.fill(luxuryPrice, 2);
         finance    = p.factories ? new Finance(this) : null;
         government = new Government(p);
     }
@@ -147,8 +159,12 @@ public final class PeopleEconomy {
     }
 
     private PeopleStats month() {
-        aided   = births = deaths = hired = hungry = purchases = starved = 0;
-        spent   = 0;
+        aided   = births = deaths = hired = hungry = starved = 0;
+        // ships sold after the statistics of last month were made
+        purchases       = shipPurchases;
+        spent           = spentOnLuxuries = shipSales;
+        shipPurchases   = 0;
+        shipSales       = 0;
         aidPaid = comfortsBought = spentOnComforts = spentOnFood = foodBought = taxed = 0;
         for (Family f : families)
             f.incomeThisMonth = 0;
@@ -224,6 +240,10 @@ public final class PeopleEconomy {
         }
     }
 
+    double harvest() {
+        return harvest;
+    }
+
     /** @param factor what every farm worker now produces, compared to normal */
     public void setHarvest(double factor) {
         journal.add("harvest is now %.0f%% of normal", 100 * factor);
@@ -234,6 +254,12 @@ public final class PeopleEconomy {
 
     private void plan() {
         for (Business b : businesses) {
+            if (b.trader != null) {
+                b.why          = "sails";
+                b.targetLabour = Math.min(p.shipCrew, b.buildings + 0.5);
+                payable(b);
+                continue;
+            }
             double stock  = b.account.goods() / UNIT;
             double target = b.expectedSales * (b.farm ? p.stockMonthsFood : p.stockMonthsComfort);
             double gap    = target < 1e-9 ? 0 : (target - stock) / target;
@@ -265,15 +291,19 @@ public final class PeopleEconomy {
                 b.why += ", buildings are full";
                 b.targetLabour = b.buildings;
             }
-            if (b.account.money() < b.targetLabour * b.wage * UNIT)
-                takeOver(b, Math.round(b.targetLabour * b.wage * UNIT) - b.account.money());
-            if (b.account.money() / UNIT / b.wage < b.targetLabour) {
-                b.why += ", no money for more wages";
-                b.targetLabour = b.account.money() / UNIT / b.wage;
-            }
+            payable(b);
             // a business that does not pay for its workers must lower wages
             if (worth < b.wage)
                 b.wage *= 1 - p.maxWageStep * random.nextDouble();
+        }
+    }
+
+    private void payable(Business b) {
+        if (b.account.money() < b.targetLabour * b.wage * UNIT)
+            takeOver(b, Math.round(b.targetLabour * b.wage * UNIT) - b.account.money());
+        if (b.account.money() / UNIT / b.wage < b.targetLabour) {
+            b.why += ", no money for more wages";
+            b.targetLabour = b.account.money() / UNIT / b.wage;
         }
     }
 
@@ -411,7 +441,7 @@ public final class PeopleEconomy {
             if (open[i] > 1) {
                 b.monthsWithoutVacancy = 0;
                 // no wage above what a worker earns
-                double worth = b.price * marginalOutput(b, Math.max(1, b.labour()));
+                double worth = b.trader != null ? b.wage + Math.max(0, b.profit) / p.shipCrew : b.price * marginalOutput(b, Math.max(1, b.labour()));
                 if (worth > b.wage)
                     b.wage = Math.min(worth, b.wage * (1 + p.maxWageStep * random.nextDouble()));
             } else if (++b.monthsWithoutVacancy > p.monthsBeforeWageCut)
@@ -466,7 +496,8 @@ public final class PeopleEconomy {
 
     private void produce() {
         for (Business b : businesses)
-            ledger.produce(b.account, Math.round(output(b, b.labour()) * (b.farm ? harvest : 1) * UNIT));
+            if (b.trader == null)
+                ledger.produce(b.account, Math.round(output(b, b.labour()) * (b.farm ? harvest : 1) * UNIT));
     }
 
     private void payOwners() {
@@ -476,6 +507,8 @@ public final class PeopleEconomy {
             b.lastDemand  = b.demand;
             b.missed      = b.demand = 0;
             long extra = b.account.money() - Math.round(p.cashMonths * Math.max(b.targetLabour, 1) * b.wage * UNIT) - (finance == null ? 0 : Math.round(finance.reserved(b) * UNIT));
+            if (b.trader != null)
+                extra -= Math.round(b.trader.workingCapital() * UNIT);
             if (extra > 0)
                 payHolders(b, extra / 3, true);
         }
@@ -498,7 +531,7 @@ public final class PeopleEconomy {
 
     private void shop() {
         List<Business> farms     = new ArrayList<>(businesses.stream().filter(b -> b.farm).toList());
-        List<Business> workshops = new ArrayList<>(businesses.stream().filter(b -> !b.farm).toList());
+        List<Business> workshops = new ArrayList<>(businesses.stream().filter(Business::workshop).toList());
         List<Family>   queue     = new ArrayList<>(families);
         Collections.shuffle(queue, random);
         // farm workers get their food first
@@ -516,6 +549,8 @@ public final class PeopleEconomy {
             double spare  = free(f);
             double saving = finance != null && f.enterprising() ? Math.clamp(spare, 0, finance.savingGoal() * UNIT) : 0;
             long   budget = (long) (p.enterprisingSpendRate * saving + p.spendRate * (spare - saving));
+            if (p.luxuryKinds > 0)
+                budget -= saveForLuxuries(f, Math.max(0, budget));
             if (budget > 0) {
                 long before = f.account.money();
                 long got    = p.variety ? buyVariety(f, workshops, budget) : buy(f, workshops, Long.MAX_VALUE, budget, 3, true);
@@ -528,6 +563,38 @@ public final class PeopleEconomy {
             finance.maintain(workshops);
         if (foodBought > 0)
             foodPrice = spentOnFood / foodBought;
+    }
+
+    /** the richer a family, the more it wants luxuries. @return money that is not spent on comforts */
+    private long saveForLuxuries(Family f, long budget) {
+        double kept    = 0;
+        double perHead = budget / UNIT / f.members.size();
+        double part    = budget / UNIT * perHead / (perHead + p.luxuryTaste) / p.luxuryKinds;
+        if (f.wishes.length == 0)
+            f.wishes = new double[p.luxuryKinds];
+        for (int k = 0; k < f.wishes.length; k++) {
+            // who waited long enough spends the money on something else
+            double wish = Math.min(f.wishes[k] + part, Math.max(f.wishes[k] * 0.9, p.luxuryPatience * part));
+            kept += Math.max(0, wish - f.wishes[k]);
+            f.wishes[k] = wish;
+        }
+        // the local one is for sale all the time, the others when a ship arrives
+        List<Business> local  = new ArrayList<>(businesses.stream().filter(b -> b.luxury).toList());
+        long           before = f.account.money();
+        long           money  = Math.min((long) (f.wishes[p.ownLuxury] * UNIT), Math.max(0, free(f)));
+        if (money > 0 && !local.isEmpty())
+            ledger.consume(f.account, buy(f.account, f.account, local, null, Long.MAX_VALUE, money, 3, true));
+        double paid = (before - f.account.money()) / UNIT;
+        f.wishes[p.ownLuxury] = Math.max(0, f.wishes[p.ownLuxury] - paid);
+        spentOnLuxuries += paid;
+        return Math.min(budget, Math.round(kept * UNIT));
+    }
+
+    /** a family bought a luxury from a ship and enjoys it */
+    void luxuryBought(Family f, long goods, long money) {
+        ledger.consume(f.account, goods);
+        shipPurchases++;
+        shipSales += money / UNIT;
     }
 
     private void buyFoodForThisMonth(Family f, List<Business> farms) {

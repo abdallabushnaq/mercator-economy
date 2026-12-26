@@ -97,6 +97,34 @@ seller is sold out, it leaves at once.
 
 Food did not get more expensive: a monthly wage buys 4.15 months of food, 4.14 without loyalty.
 
+### Traders and famine (in progress, class `World`)
+
+Six places, each with its own soil, harvest, banks and government. One or three places lose half a harvest, 12 worlds each:
+
+| Starved in all places within 3 years | Without traders | With traders |
+|---|---|---|
+| One of six harvests fails | 5.1 | 0.5 |
+| Three of six fail at once | 18.3 | 4.7 |
+
+- **Travel time decides.** Stores are empty about 6 months after a failed harvest and people go hungry after about 9. Ships that needed
+  2 to 6 months for a trip hardly helped. Ships that need at most 10 days do, without any special emergency price.
+- An extra emergency price on top (100% or 900%) made things much worse, even in normal years: farms raised their own price with
+  every purchase, so prices ran away. That is a fault of the rule we tried. It does not show that food cannot or should not get
+  much more expensive in a famine. There is no upper limit for the food price.
+- Food alone does not feed the traders: about 5 ships, which on average earn nothing after paying their crews.
+- **One luxury per place, made nowhere else, makes trade pay** (5 worlds x 90 years, years 20 to 90):
+
+  | | No traders | Traders | Traders and luxuries |
+  |---|---|---|---|
+  | Ships | 0 | 5 | 27 to 50 |
+  | Hungry per decade | 296 to 677 | 0 to 75 | 0 |
+  | Unemployment | about 8% | about 7% | 11 to 12% |
+
+  Open problem: the higher unemployment. It is not idle money, families hold a similar share with and without luxuries.
+  Luxuries sell for about twice the wage they cost, comforts for 1.3 times, so the same money pays fewer workers. Why that
+  price does not fall, although a third of the luxury jobs are empty, is not known yet.
+- Do not decide after one result. With 6 worlds traders looked like a success, with 18 worlds the same version hardly helped.
+
 ## 5. Let the economy find its own values
 
 Searching for the perfect number is the wrong goal. Real governments do not know it either, they watch and react. Already working like this:
@@ -156,6 +184,9 @@ Stress tests, 16 economies x 150 years each, all 304 survived:
 - `debug` prints every alarm with what happened in the year before, and writes a page with charts to `reports/`.
   Alarms: hunger, starvation, unemployment, food price, wealth, bank failure, few businesses, shrinking population, standstill.
 - `follow` shows one business month by month (here: seed 1, business 20, from year 3, for 2 years) and why it hires or dismisses.
+- `world 3 40` runs several places with traders (seed 3, 40 years) and shows every ten years how each place is doing, plus:
+  - **who holds the money** (`MoneyMap`). A test checks that every coin is found.
+  - **where the jobs are** (`JobMap`): built, wanted and filled jobs, prices compared to wages, and why businesses do not hire.
 - An error names the seed, month, step and the last events. The same seed always gives the same history, so it can be repeated.
 - `PeopleParams.auditEveryStep` shows in which step money or goods got lost.
 
@@ -164,6 +195,8 @@ Lessons about debugging:
 - Count all money and goods every month. The program stops at the first missing coin.
 - Averages hide problems. The first use of the alarms showed a hungry month that our tables had left out.
 - Test long and with many seeds. The lost money only showed up in runs of up to 500 years and with changed settings.
+- A question that comes up twice deserves a tool with a test, not a throwaway script.
+- Check the measurement too. Money seemed to stand still, but sales from ships were just not counted.
 - Change one thing, then run all tests. Many "obvious" improvements broke something else.
 
 ## 8. Known weaknesses
@@ -179,8 +212,8 @@ Lessons about debugging:
 ## 9. Next steps
 
 1. Real luxuries and machines.
-2. Several places with different harvests, and traders who buy food where it is cheap and sell it where it is scarce.
-   This should soften a failed harvest, the one shock that still starves people, without a rule that helps from outside.
-   Test: the same failed harvest in one place, with and without traders.
+2. Several places and traders (started, class `World`). Traders should live on goods that a place cannot make itself,
+   so every place needs specialties and there must be many more goods. Food trade is only for a famine.
+   The number of traders adapts: who earns nothing gives up and looks for other work.
 3. Nations, weapons and war.
 4. The player.

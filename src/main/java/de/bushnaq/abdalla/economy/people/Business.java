@@ -35,6 +35,10 @@ final class Business {
     double             demand;
     double             expectedSales;
     final boolean      farm;
+    /** makes the luxury of this place */
+    boolean            luxury;
+    /** null for farms and workshops */
+    Trader             trader;
     double             lastDemand;
     /** demand of this month that could not be delivered, the next field is the same for last month */
     double             missed;
@@ -135,7 +139,12 @@ final class Business {
     }
 
     String name() {
-        return (farm ? "farm " : "workshop ") + id;
+        return (farm ? "farm " : trader != null ? "trader " : luxury ? "luxury workshop " : "workshop ") + id;
+    }
+
+    /** makes comforts */
+    boolean workshop() {
+        return !farm && trader == null && !luxury;
     }
 
     double labour() {

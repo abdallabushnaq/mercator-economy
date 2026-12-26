@@ -44,7 +44,7 @@ final class Finance {
         sharesSold   = raised = 0;
         double sum = 0, n = 0;
         for (Business b : e.businesses)
-            if (!b.farm) {
+            if (b.workshop()) {
                 sum += b.price * b.staff.size();
                 n += b.staff.size();
             }
@@ -92,12 +92,12 @@ final class Finance {
         return 12 * (0.9 * out - b.wage) / job - 12 * p.wear;
     }
 
-    private double requiredYield() {
+    double requiredYield() {
         return interest + p.riskPremium;
     }
 
     private void expand(Business b) {
-        if (b.farm && b.buildings > 0.95 * p.landPerFarm || b.ordered > 0.05 * b.buildings || b.buildings < 1 || Math.min(b.busy, b.labour() / b.buildings) < 0.9 || b.profit <= 0 || returnOn(b) < requiredYield())
+        if (b.trader != null || b.farm && b.buildings > 0.95 * p.landPerFarm || b.ordered > 0.05 * b.buildings || b.buildings < 1 || Math.min(b.busy, b.labour() / b.buildings) < 0.9 || b.profit <= 0 || returnOn(b) < requiredYield())
             return;
         double jobs = Math.max(1, 0.1 * b.buildings);
         if (b.farm)
@@ -247,7 +247,7 @@ final class Finance {
         // the stock is sold cheaply to a competitor
         Business buyer = null;
         for (Business o : e.businesses)
-            if (o != b && o.farm == b.farm && (buyer == null || o.account.money() > buyer.account.money()))
+            if (o != b && b.trader == null && o.trader == null && o.farm == b.farm && o.luxury == b.luxury && (buyer == null || o.account.money() > buyer.account.money()))
                 buyer = o;
         if (buyer != null) {
             long amount = Math.min(b.account.goods(), (long) (buyer.account.money() / 4 / (0.5 * buyer.price)));
@@ -367,18 +367,28 @@ final class Finance {
                 offers.add(b);
         }
         double jobs = 0, busy = 0, planned = 0, shopYield = 0, farmYield = 0;
-        int    farms = 0;
+        int    farms = 0, ships = 0, luxuryShops = 0;
+        double luxuryJobs = 0, luxuryBusy = 0, luxuryPlanned = 0, luxuryYield = 0;
         for (Business b : e.businesses)
             if (b.farm) {
                 farms++;
                 farmYield += returnOn(b);
+            } else if (b.trader != null)
+                ships++;
+            else if (b.luxury) {
+                luxuryShops++;
+                luxuryJobs += b.buildings;
+                luxuryBusy += b.labour();
+                luxuryPlanned += b.ordered;
+                luxuryYield += returnOn(b) * b.staff.size() / Math.max(1, b.buildings);
             } else {
                 jobs += b.buildings;
                 busy += b.labour();
                 planned += b.ordered;
                 shopYield += returnOn(b) * b.staff.size() / Math.max(1, b.buildings);
             }
-        int workshops = e.businesses.size() - farms;
+        int workshops = e.businesses.size() - farms - ships - luxuryShops;
+        luxuryYield   = luxuryShops == 0 ? 1 : luxuryYield / luxuryShops;
         shopYield     = workshops == 0 ? 1 : shopYield / workshops;
         farmYield = farms == 0 ? 1 : farmYield / farms;
         for (Family f : List.copyOf(e.families)) {
@@ -391,14 +401,26 @@ final class Finance {
                     continue;
                 }
             }
+            if (e.world != null && e.world.wantsShip(e)) {
+                e.world.build(e, f);
+                continue;
+            }
             double affordable = 0.8 * e.free(f) / UNIT / (1 - p.maxLoanShare) / jobCost();
             if (farms < p.farms && farmYield > requiredYield()) {
                 if (affordable >= p.smallestStart && build(f, true, Math.min(p.landPerFarm, affordable)))
                     farms++;
-            } else if (shopYield > requiredYield() && planned < 0.05 * jobs + 5 && busy > p.busyShare * jobs) {
-                double size       = Math.min(p.largestStart, affordable);
-                if (size >= p.smallestStart && build(f, false, size))
-                    planned += size;
+            } else {
+                boolean shop   = shopYield > requiredYield() && planned < 0.05 * jobs + 5 && busy > p.busyShare * jobs;
+                boolean luxury = p.luxuryKinds > 0 && luxuryYield > requiredYield() && luxuryPlanned < 0.05 * luxuryJobs + 5 && luxuryBusy >= p.busyShare * luxuryJobs;
+                double  size   = Math.min(p.largestStart, affordable);
+                if ((shop || luxury) && size >= p.smallestStart && build(f, false, size)) {
+                    // whatever earns more
+                    if (luxury && (!shop || luxuryYield > shopYield)) {
+                        e.businesses.getLast().luxury = true;
+                        luxuryPlanned += size;
+                    } else
+                        planned += size;
+                }
             }
         }
     }
@@ -527,7 +549,7 @@ final class Finance {
         return 1 / (1 + n * n);
     }
 
-    private double jobCost() {
+    double jobCost() {
         return 1.1 * p.buildingCost * material + 2 * e.averageWage();
     }
 
@@ -548,6 +570,31 @@ final class Finance {
         sold++;
         e.journal.add("%s is sold for %.0f, %.0f of it borrowed", b.name(), price / UNIT, loan / UNIT);
         return true;
+    }
+
+    /** @return null if the family cannot pay for it, even with a loan */
+    Business foundTrader(Family f, double price) {
+        long cost = Math.round(price * UNIT);
+        long own  = Math.min(cost, e.free(f) * 8 / 10);
+        long loan = cost - own;
+        if (loan > p.maxLoanShare * cost + 10)
+            return null;
+        Business b = e.newBusiness(false, 0, 0);
+        b.owner = f;
+        if (loan > 0 && !borrow(b, loan)) {
+            e.ledger.close(b.account);
+            e.ledger.close(b.material);
+            return null;
+        }
+        e.ledger.pay(f.account, b.account, own);
+        f.businesses.add(b);
+        e.businesses.add(b);
+        b.wage    = e.averageWage();
+        b.price   = 1;
+        b.ordered = p.shipCrew;
+        built++;
+        e.journal.add("trader %d is founded for %.0f, %.0f of it borrowed", b.id, price, loan / UNIT);
+        return b;
     }
 
     private boolean build(Family f, boolean farm, double jobs) {

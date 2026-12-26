@@ -99,6 +99,21 @@ public final class Ledger {
         to.money += money;
     }
 
+    /** goods leave for a buyer in another place, whose money comes here; both ledgers stay complete */
+    public void export(Account seller, Ledger other, Account buyer, long goods, long money) {
+        check(goods >= 0 && seller.goods >= goods, seller.owner + " cannot deliver " + goods);
+        check(money >= 0 && buyer.money >= money, buyer.owner + " cannot pay " + money);
+        check(!seller.closed && !buyer.closed, "trade with a closed account");
+        seller.goods -= goods;
+        goodsExpected -= goods;
+        buyer.goods += goods;
+        other.goodsExpected += goods;
+        buyer.money -= money;
+        other.moneyExpected -= money;
+        seller.money += money;
+        moneyExpected += money;
+    }
+
     public void produce(Account to, long goods) {
         check(goods >= 0, to.owner + " cannot produce " + goods);
         to.goods += goods;
