@@ -73,7 +73,7 @@ and the enterprising family with the most shares runs the business.
 
 (The 538 is from the version just before shares.)
 
-- The wealth tax falls to about zero by itself, nobody has to sell a factory.
+- The wealth tax (removed since) falls to about zero by itself, nobody has to sell a factory.
 - 18% is slightly less than in most real countries. Families that put less into shares (2%) lead to 23%.
 - In a separate test, retired households with neither savings nor shares fell from 86% to 36%.
 - About 95% of the money for shares goes to other families, not to businesses. Shares spread wealth, they hardly pay for growth.
@@ -102,7 +102,7 @@ Food did not get more expensive: a monthly wage buys 4.15 months of food, 4.14 w
 
 ### Traders and famine (in progress, class `World`)
 
-Six places, each with its own soil, harvest, banks and government. One or three places lose half a harvest, 12 worlds each:
+Six places, each with its own soil, harvest, banks and state. One or three places lose half a harvest, 12 worlds each:
 
 | Starved in all places within 3 years | Without traders | With traders, before luxuries |
 |---|---|---|
@@ -250,10 +250,11 @@ Searching for the perfect number is the wrong goal. Real governments do not know
 
 - **Food aid tax:** follows how much help is needed.
 - **Interest:** rises when banks reach their limit.
-- **Wealth tax:** rises if the richest 1% own more than 30%, falls below 22%. The money goes to everybody in equal parts.
 - **Children:** what parents accept to pay for food moves over 20 years towards 1.3 times what families with children really pay.
   This needs one fixed limit, half of the income. Without it the value drifts: strict parents die out, tolerant ones end at any limit we set.
-- **Revolt:** if more than 1% starve in a year, the tax jumps by 3 points. No revolt happened in the runs with government that we counted them in.
+
+A wealth tax that rose and fell with the share of the richest, and revolts of starving people, worked the same way. Both are removed, because they
+had no benefit any more, see CORNERSTONES.md.
 
 In the worst setup of an earlier version (any number of businesses per family, and more children), 8 economies over 250 years:
 
@@ -347,7 +348,6 @@ Lessons about debugging:
    After half of all businesses close, the quietest year has only about 60% of the usual purchases.
 3. **One fixed limit for parents**, see section 5. More people now live close to it, so a failed harvest hurts more.
 4. **Old people** without savings or shares, about a third of the retired households, still depend on food aid.
-5. **Only cash is taxed** by the wealth tax.
 
 ## 9. Next steps
 

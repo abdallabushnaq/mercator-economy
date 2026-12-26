@@ -141,7 +141,7 @@ class WorldTest {
         for (int m = 0; m < 13; m++) {
             // half of the money is loans, a year later loans have fallen by 75%
             double loans = m < 12 ? 100 : 25;
-            w.add(java.util.List.of(new PeopleStats(s.people(), 0, 0, 0, 0, 0, m < 12 ? 1 : 1.12, 1, 0, 0, 0, 0, 0, 0, 0, 0, loans, 100 + loans, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)), java.util.List.of(0.05));
+            w.add(java.util.List.of(new PeopleStats(s.people(), 0, 0, 0, 0, 0, m < 12 ? 1 : 1.12, 1, 0, 0, 0, 0, 0, 0, 0, 0, loans, 100 + loans, 0, 0, 0, 0, 0, 0, 0, 0)), java.util.List.of(0.05));
         }
         WorldStress.Credit c = w.result();
         assertEquals(1, c.highest(), 1e-9);

@@ -11,7 +11,7 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * Several places with their own people, banks, government and harvest. Only traders connect them: they buy where a good is
+ * Several places with their own people, banks, state and harvest. Only traders connect them: they buy where a good is
  * cheap, travel, and sell where it is expensive.
  */
 public final class World {

@@ -30,7 +30,6 @@ public final class PeopleEconomy {
     private double affordable;
     private double aidPerMonth;
     double         foodPrice;
-    private final Government government;
     private int    month;
     final Journal  journal = new Journal();
     /** what the simulation is doing, for error reports */
@@ -115,7 +114,6 @@ public final class PeopleEconomy {
         luxuryPrice = new double[p.luxuryKinds];
         Arrays.fill(luxuryPrice, 2);
         finance    = p.factories ? new Finance(this) : null;
-        government = new Government(p);
     }
 
     Business newBusiness(boolean farm, long money, long goods) {
@@ -195,8 +193,6 @@ public final class PeopleEconomy {
         if (finance != null && p.shares)
             step("shares", finance::tradeShares);
         step("tax", this::setTax);
-        if (p.government)
-            step("wealth tax", this::shareWealth);
         familiesChange = true;
         step("life and death", this::liveAndDie);
         familiesChange = false;
@@ -204,14 +200,8 @@ public final class PeopleEconomy {
         step("audit", ledger::audit);
         if (finance != null)
             finance.auditShares();
-        PeopleStats s   = stats();
-        double      tax = government.wealthTax();
-        int         old = government.revolts();
-        government.watch(month++, people.size(), s.richest(), starved);
-        if (p.government && government.revolts() > old)
-            journal.add("the people revolt");
-        if (p.government && government.wealthTax() != tax)
-            journal.add("government changes the wealth tax from %.2f%% to %.2f%%", 100 * tax, 100 * government.wealthTax());
+        month++;
+        PeopleStats s = stats();
         journal.endMonth(s);
         return s;
     }
@@ -781,27 +771,6 @@ public final class PeopleEconomy {
         taxRate = p.foodAid && taxedPerMonth > 0 ? Math.clamp(wanted / taxedPerMonth, 0, p.maxTax) : 0;
     }
 
-    /** the wealth tax goes to everybody in equal parts */
-    private void shareWealth() {
-        double rate = government.wealthTax() / 12;
-        if (rate == 0)
-            return;
-        double   sum    = 0;
-        double[] wealth = new double[families.size()];
-        for (int i = 0; i < wealth.length; i++)
-            sum += wealth[i] = wealth(families.get(i));
-        double free = p.taxFreeWealth * sum / wealth.length;
-        long   pot  = 0;
-        for (int i = 0; i < wealth.length; i++) {
-            Family f   = families.get(i);
-            long   tax = Math.clamp(Math.round(rate * Math.max(0, wealth[i] - free) * UNIT), 0, Math.max(0, free(f)));
-            ledger.pay(f.account, state, tax);
-            pot += tax;
-        }
-        for (Family f : families)
-            ledger.pay(state, f.account, pot / people.size() * f.members.size());
-    }
-
     // ---------------------------------------------------------------- life
 
     private void eat() {
@@ -1088,6 +1057,6 @@ public final class PeopleEconomy {
         return new PeopleStats(people.size(), able == 0 ? 0 : (double) jobless / able, hungry, starved, births, deaths, foodPrice, workers == 0 ? 0 : wages / workers,
                 spentOnFood / Math.max(1e-9, spentOnFood + spentOnComforts), comfortsBought, (double) aided / Math.max(1, people.size()), taxRate,
                 sum == 0 ? 0 : 2 * ranked / (n * sum) - (n + 1.0) / n, sum == 0 ? 0 : top / sum, idle, businesses.size(), ledger.credit() / UNIT, ledger.money() / UNIT,
-                finance == null ? 0 : finance.built, finance == null ? 0 : finance.sold, finance == null ? 0 : finance.bankruptcies, finance == null ? 0 : finance.closed, finance == null ? 0 : finance.rescues, government.wealthTax(), government.revolts(), purchases, spent, hired);
+                finance == null ? 0 : finance.built, finance == null ? 0 : finance.sold, finance == null ? 0 : finance.bankruptcies, finance == null ? 0 : finance.closed, finance == null ? 0 : finance.rescues, purchases, spent, hired);
     }
 }

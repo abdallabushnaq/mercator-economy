@@ -18,7 +18,6 @@ A world has six places, at first with 1000 people each. Only ships connect them,
 - **Owners** are families who save, then buy or build a business. They can sell shares, and they can go bankrupt.
 - **Banks** create money by lending, at most 10 times their own funds, and never too much to one business.
 - **Traders** live on luxuries that other places cannot make, and bring food in a famine. Who earns too little gives up the ship.
-- **The government** does not know the right wealth tax. It watches how much the richest own, and reacts.
 
 No money and no goods appear or vanish: a ledger checks every transfer and is audited every month. The same seed always gives the same history.
 

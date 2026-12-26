@@ -45,7 +45,7 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 | regular workshops at all (removed since) | 1 | 6.1% | 6 of 6 | 3 | 7.6% |
 | shares | 0 | 6.6% | 6 of 6 | 4 | 7.2% |
 | spending on variety | 0 | 6.7% | 6 of 6 | 5 | 7.5% |
-| reacting government | 0 | 6.7% | 6 of 6 | 65 | 7.7% |
+| reacting government (removed since) | 0 | 6.7% | 6 of 6 | 65 | 7.7% |
 | bank reserves (5% instead of 50%) | 1 | 6.6% | 6 of 6 | 46 | 7.8% |
 | limit for one borrower | 0 | 6.7% | 6 of 6 | 0 | 6.8% |
 | building takes time | 0 | 6.8% | 6 of 6 | 0 | 8.2% |
@@ -170,7 +170,7 @@ years, and counted what the rule was made for: `PeopleMain compare 24 80 "shares
 | New businesses may start small | needed, see section 1 |
 | Building takes time | kept for the game, see section 2 |
 | Different skills | kept for the game, see section 2 |
-| Wealth tax | kept, small benefit in hard worlds |
+| Wealth tax and revolts | removed |
 | Limited attention of owners | removed |
 | Regular workshops | removed |
 | High bank reserves | removed, 5% instead of 50% |
@@ -200,30 +200,26 @@ years, and counted what the rule was made for: `PeopleMain compare 24 80 "shares
 - **Warning:** if wages fall fast (`maxWageCut` 3% without waiting), about 2,100 to 2,600 starve per world in 75 years without the three rules
   and 1,100 with them (12 worlds). Slow wage cuts protect us from that. Look at this again when a player or a government can push wages down.
 
-### Kept: wealth tax
+### Removed: wealth tax and revolts
 
-The tax rises if the richest 1% own more than 30%, or if people starve and revolt. Everybody gets an equal part of it.
+The tax rose if the richest 1% owned more than 30%, or if people starved and revolted. Everybody got an equal part of it.
 Before the test we decided what counts as a benefit: more than chance in starvation, jobs or number of people, or at least 5 points less for
-the richest. 40 hard and 20 mild worlds over 300 years, with the rules of today:
+the richest. 40 hard and 20 mild worlds over 300 years, with fields that stay:
 
 | Per world, years 20 to 300 | Mild, with | Mild, without | Hard, with | Hard, without |
 |---|---|---|---|---|
-| People at the end | 15,075 | 14,793 | **7,270** | 7,012 |
-| Worlds where more than 10 people starved | 0 of 20 | 0 of 20 | 5 of 40 | 11 of 40 |
-| Starved | 0 | 0 | 27 | 48 |
-| Need food aid | 2.2% | 2.2% | **3.0%** | 3.3% |
+| People at the end | 14,772 | 14,768 | 7,112 | 6,999 |
+| Worlds where more than 10 people starved | 0 of 20 | 0 of 20 | 1 of 40 | 1 of 40 |
 | Unemployment | 6.6% | 6.6% | 6.2% | 6.3% |
-| Richest 1% own | 19.3% | 19.3% | **19.7%** | 20.5% |
-| Highest share in any place at any time | 34% | 34% | **46%** | 49% |
-| Time with this tax | 4% | - | 31% | - |
+| Richest 1% own | 19.5% | 19.4% | **19.5%** | 20.0% |
+| Highest share in any place at any time | 35% | 34% | **40%** | 43% |
 
 Bold: more than chance.
 
-- In hard worlds 4% more people live with it and fewer need food aid. Fewer famines too, but that could be chance.
-- In good times it does nothing. Shares spread wealth well enough.
-- It hardly does what it was made for: the richest own almost the same without it. Perhaps because it only takes cash, not businesses.
-- The benefit is small, and an earlier test with the old rules did not find it. **Test it again when farmland no longer disappears**, because most
-  famines in hard worlds come from that.
+- It hardly did what it was made for: the richest own almost the same without it. Perhaps because it only took cash, not businesses. Shares spread
+  wealth well enough.
+- Before fields stayed, 4% more people lived in hard worlds with it. That probably came from the famines, which are gone now.
+- A player who governs a place may want such a tax. It is in the history of the code before this change.
 
 ### Removed: limited attention of owners
 

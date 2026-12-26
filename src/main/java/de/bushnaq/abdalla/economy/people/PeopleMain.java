@@ -46,7 +46,6 @@ public final class PeopleMain {
             new Experiment("parents never adapt", p -> p.adaptingParents = false), //
             new Experiment("no variety, loyalty", p -> p.variety = p.regularFarms = false), //
             new Experiment("no shares", p -> p.shares = false), //
-            new Experiment("no government", p -> p.government = false), //
             new Experiment("half businesses gone", p -> {}, e -> e.crash(0.5), e -> {}), //
             new Experiment("no loans for 1 year", p -> {}, e -> e.setLending(false), e -> e.setLending(true)), //
             new Experiment("half harvest, 1 year", p -> {}, e -> e.setHarvest(0.5), e -> e.setHarvest(1)));
@@ -150,7 +149,6 @@ public final class PeopleMain {
                 Report.Series.of("How often money changes hands per year", "", h, PeopleStats::velocity), //
                 Report.Series.of("Comforts per person and month", "", h, s -> s.comforts() / s.people()), //
                 Report.Series.of("Wealth of the richest 1%", "%", h, s -> 100 * s.richest()), //
-                Report.Series.of("Wealth tax", "%", h, s -> 100 * s.wealthTax()), //
                 Report.Series.of("People who need food aid", "%", h, s -> 100 * s.aided()), //
                 Report.Series.of("Businesses", "", h, PeopleStats::businesses), //
                 Report.Series.of("Loans compared to all money", "%", h, s -> 100 * s.loans() / s.money()), //

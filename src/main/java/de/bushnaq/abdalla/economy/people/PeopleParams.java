@@ -192,20 +192,6 @@ public final class PeopleParams {
     /** the state wants to have money for this many months of food aid */
     public double  treasuryMonths     = 12;
 
-    // government that reacts to too much wealth in few hands
-    public boolean government            = true;
-    /** share of all wealth of the richest 1% above which the wealth tax goes up, and below which it goes down again */
-    public double  tooRich               = 0.3;
-    public double  richEnough            = 0.22;
-    /** yearly change of the wealth tax */
-    public double  wealthTaxStep         = 0.005;
-    public double  maxWealthTax          = 0.1;
-    /** wealth is only taxed above this many times the average */
-    public double  taxFreeWealth         = 5;
-    /** if this share of the people starves within a year, the others revolt */
-    public double  revoltShare           = 0.01;
-    public double  revoltTaxStep         = 0.03;
-
     // start
     public int    startPeople         = 1000;
     /** true: the first people have parents, brothers and sisters among each other */

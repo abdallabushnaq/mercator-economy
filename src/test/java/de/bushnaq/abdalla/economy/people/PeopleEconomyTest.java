@@ -95,29 +95,6 @@ class PeopleEconomyTest {
             assertEquals(a.advanceMonth(), b.advanceMonth());
     }
 
-    /** the government does not know the right tax, it only reacts to the result */
-    @Test
-    void wealthTaxFollowsTheShareOfTheRichest() {
-        PeopleParams p     = new PeopleParams();
-        Government   g     = new Government(p);
-        int          month = 0;
-        for (; month < 120; month++)
-            g.watch(month, 1000, p.tooRich + 0.1, 0);
-        double high = g.wealthTax();
-        assertEquals(10 * p.wealthTaxStep, high, 1e-9);
-        for (; month < 180; month++)
-            g.watch(month, 1000, (p.tooRich + p.richEnough) / 2, 0);
-        assertEquals(high, g.wealthTax(), 1e-9);
-        for (; month < 600; month++)
-            g.watch(month, 1000, p.richEnough - 0.1, 0);
-        assertEquals(0, g.wealthTax(), 1e-9);
-        assertEquals(0, g.revolts());
-        for (; month < 612; month++)
-            g.watch(month, 1000, p.richEnough - 0.1, 2);
-        assertEquals(1, g.revolts());
-        assertEquals(p.revoltTaxStep, g.wealthTax(), 1e-9);
-    }
-
     @Test
     void firstPeopleHaveFamilies() {
         PeopleEconomy e = new PeopleEconomy(new PeopleParams(), 1);
