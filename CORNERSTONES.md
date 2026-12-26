@@ -47,7 +47,7 @@ world and almost nobody in the others. So we only call a rule needed if the diff
 | bank reserves (5% instead of 50%) | 1 | 6.6% | 6 of 6 | 46 | 7.8% |
 | limit for one borrower | 0 | 6.7% | 6 of 6 | 0 | 6.8% |
 | building takes time | 0 | 6.8% | 6 of 6 | 0 | 8.2% |
-| small first farms | 1 | 6.4% | 6 of 6 | 19 | 7.2% |
+| small first businesses | 1 | 6.4% | 6 of 6 | 19 | 7.2% |
 | limited attention of owners | 0 | 6.7% | 6 of 6 | 2 | 7.7% |
 | different skills | 1 | 6.9% | 6 of 6 | 10 | 8.3% |
 
@@ -90,6 +90,19 @@ several banks lend together. In real life: rules for large loans, and loans give
 
 Without the limit, loans are easier to get and the hard world does a bit better, but savers pay for it. With the limit alone, large
 workshops get too little credit after a crash. Sharing gives most of the credit back and keeps the banks safe.
+
+**New businesses may start small.** A farm or workshop can start with 5 jobs and grow, instead of 14, a full-size farm. In real life: most
+businesses start small. We added it because nobody could afford a full-size farm. 24 worlds, years 20 to 80:
+
+| Per place | Mild, with | Mild, without | Hard, with | Hard, without |
+|---|---|---|---|---|
+| Farms | 12.0 | 12.0 | 10.4 | **8.4** |
+| New farms in 10 years | 0.06 | 0.08 | 1.2 | **0.2** |
+| Families that own a business | 9.2% | **5.6%** | 6.0% | **4.6%** |
+
+After a crash hardly any farm comes back without it, a wage buys less food and 9% fewer people live there at the end. In good times it is not
+needed for food, but it lets more families own something. The price is risk: 475 instead of 41 businesses per world go bankrupt in 60 years,
+and bank customers lose money 1.4 times instead of almost never. That is what small businesses are like, so we keep it.
 
 **Parents adapt.** What counts as affordable follows what other families pay. In real life: standards of living differ between times.
 Without it nothing happens in good times, but in the hard round places shrink by more than a third, one down to 117 people.
@@ -137,7 +150,6 @@ counted what the rule was made for: bank customers who lose money. Check each on
 
 | Rule | Why we added it | What we see now |
 |---|---|---|
-| Small first farms | nobody could found a full-size farm | no clear difference |
 | Regular workshops | regular customers like for farms | no loyalty works as well as three; loyalty to a single one is worse |
 | Different skills | people are different | no difference in stability, but it makes people richer or poorer |
 | Reacting government, wealth tax | wealth concentrated in few hands | no clear difference: worse in one hard world of six |
@@ -150,7 +162,7 @@ counted what the rule was made for: bank customers who lose money. Check each on
 worlds and more years, keep it out if nothing gets worse, then try the next. A rule can also stay because it makes the game more interesting,
 but then that should be the written reason.
 
-### Tested, and probably not needed: limited attention of owners
+### Marked for removal: limited attention of owners
 
 The more businesses a family runs, the less often it looks for another one. We added it because few families owned everything.
 24 worlds, years 20 to 80, mild round:
@@ -168,7 +180,9 @@ The more businesses a family runs, the less often it looks for another one. We a
 - It would not fit a player: either it slows down only the sims, or the game has to stop players from looking for business.
 - Without the wealth tax as well, the richest own 22%, about the same as with it.
 
-Open: 80 years may be too short to see wealth pile up over generations. Before removing it, compare over 300 years.
+**Over 300 years** (13 worlds) wealth does not pile up without it: the richest 1% own 20% on average and still 20% in the last 50 years, in
+the hard round 21% and 18%. The biggest owner grows slowly, from 6.2 businesses on average to 6.8 in the last 50 years. Nothing became less stable.
+So it is marked for removal, and leaves the code after the comparison of everything.
 
 ## Rules for new rules
 

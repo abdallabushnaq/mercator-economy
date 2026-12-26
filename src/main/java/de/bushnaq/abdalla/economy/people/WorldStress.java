@@ -137,7 +137,7 @@ final class WorldStress {
                 p.sharedLoans = false;
             }), //
             without("building time", p -> p.slowestBuilding = 1000), //
-            without("small first farms", p -> p.smallestStart = 14), //
+            without("small first businesses", p -> p.smallestStart = 14), //
             without("careful prices", p -> p.maxPriceStep = p.scarcityPriceStep = 1), //
             without("slow wage cuts", p -> {
                 p.maxWageCut          = 0.03;
