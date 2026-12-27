@@ -55,9 +55,11 @@ You need Java 21 and Maven.
 | `follow` seed years | one business month by month, and why it hires or dismisses |
 | `world` seed years | a whole world with its trade |
 | `famines` worlds years rule | every famine in hard worlds without this rule, and what its place looked like before. Leave the rule out to see the worlds with all rules |
-| `speed` places from years | how long a month takes in a world of this size, measured after the first "from" years |
+| `speed` places from years people threads | how long a month takes in a world of this size, measured after the first "from" years. People are per place at the start, threads never change the history |
 | `region` places seed harvest | a whole neighbourhood keeps only this percentage of its harvest: who starves, and how much food arrives |
 | `compare` worlds years rule | the same worlds with and without a rule, and which differences are more than chance |
+| `measure` file worlds years mild/hard | writes the results of these worlds to a file |
+| `versions` before after | compares two such files, to check a new version of the program that uses chance differently |
 | worlds years | stress tests for a single place: wrong prices, disasters, no loans and more |
 
 All tests, which take several minutes:
@@ -67,8 +69,8 @@ All tests, which take several minutes:
 ## Known weaknesses
 
 - **Falling wages:** if wages may fall fast, prices and wages collapse and thousands starve. Wages therefore fall slowly.
-- **Speed:** one world uses one thread. The goal is a million people while a game runs, and it is far from that:
-  220 places with 265,000 people take about 1 second per month, spread over 30 days.
+- **Speed:** a world that starts with a million people needs about 1 second per month in year 30, on 16 threads. 1000 years take 3 to 4 hours
+  or more. The goal is 1 hour.
 - There are only food, comforts and luxuries. Nations, war and the player do not exist yet.
 
 More in [FINDINGS.md](FINDINGS.md).

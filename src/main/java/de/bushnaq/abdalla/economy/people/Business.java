@@ -54,6 +54,8 @@ final class Business {
     /** shares of all other families together, and workers in average workers; -1 if they must be counted again */
     long               heldByOthers = -1;
     double             labour       = -1;
+    /** all open loans; must be set to -1 whenever one of them changes */
+    long               debt         = -1;
     /** money it could not borrow for new buildings or late loans */
     long               wantsMoney;
     double             price;
@@ -75,10 +77,12 @@ final class Business {
     }
 
     long debt() {
-        long sum = 0;
-        for (Bank.Loan l : loans)
-            sum += l.open;
-        return sum;
+        if (debt < 0) {
+            debt = 0;
+            for (Bank.Loan l : loans)
+                debt += l.open;
+        }
+        return debt;
     }
 
     /** shares of the family, also if it is the owner */
@@ -124,14 +128,17 @@ final class Business {
     private void add(Family f, long n) {
         if (n > 0) {
             holders.merge(f, n, Long::sum);
-            heldByOthers = -1;
+            if (heldByOthers >= 0)
+                heldByOthers += n;
             f.holdings.add(this);
         }
     }
 
     private void take(Family f, long n) {
-        long left = holders.getOrDefault(f, 0L) - n;
-        heldByOthers = -1;
+        long held = holders.getOrDefault(f, 0L), left = held - n;
+        // who gives away more than it has gives away everything
+        if (heldByOthers >= 0)
+            heldByOthers -= Math.min(held, n);
         if (left > 0)
             holders.put(f, left);
         else {
@@ -155,6 +162,17 @@ final class Business {
     /** makes comforts */
     boolean workshop() {
         return !farm && trader == null && !luxury;
+    }
+
+    private double attraction, attractionPrice = -1;
+
+    /** how much customers like the price */
+    double attraction(double priceSense) {
+        if (attractionPrice != price) {
+            attractionPrice = price;
+            attraction      = Math.pow(price, -priceSense);
+        }
+        return attraction;
     }
 
     double labour() {

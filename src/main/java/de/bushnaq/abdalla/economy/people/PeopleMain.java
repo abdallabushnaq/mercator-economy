@@ -280,10 +280,20 @@ public final class PeopleMain {
             WorldStress.main(WorldStress.WITHOUT, number(args, 1, 6), number(args, 2, 80), args.length > 3 ? args[3] : "");
             return;
         }
-        // number of places, years before measuring, years to measure, people per place at the start
+        // number of places, years before measuring, years to measure, people per place at the start, threads
         if (args.length > 0 && args[0].equals("speed")) {
-            SpeedWatch w = SpeedWatch.of(number(args, 1, 24), 1, number(args, 2, 10), number(args, 3, 2), SpeedWatch.size(number(args, 1, 24), number(args, 4, 1000)));
+            SpeedWatch w = SpeedWatch.of(number(args, 1, 24), 1, number(args, 2, 10), number(args, 3, 2), SpeedWatch.size(number(args, 1, 24), number(args, 4, 1000)).andThen(p -> p.threads = number(args, 5, 1)));
             System.out.println(w + "\n" + w.details());
+            return;
+        }
+        // file, worlds, years, mild or hard: saves the results of this version of the program
+        if (args.length > 0 && args[0].equals("measure")) {
+            java.nio.file.Files.write(Path.of(args[1]), WorldStress.measure(number(args, 2, 24), number(args, 3, 80), args.length > 4 && args[4].equals("hard")));
+            return;
+        }
+        // two files of "measure", before and after a change of the program
+        if (args.length > 0 && args[0].equals("versions")) {
+            WorldStress.compareFiles(java.nio.file.Files.readAllLines(Path.of(args[1])), java.nio.file.Files.readAllLines(Path.of(args[2]))).forEach(System.out::println);
             return;
         }
         // number of places, seed, harvest in percent, known neighbours (0: no trade)

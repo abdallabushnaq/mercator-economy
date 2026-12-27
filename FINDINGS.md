@@ -359,6 +359,27 @@ Lessons about debugging:
 - Check the measurement too. Money seemed to stand still, but sales from ships were just not counted.
 - Change one thing, then run all tests. Many "obvious" improvements broke something else.
 
+### How we made it faster (December 2026)
+
+Found with Java Flight Recorder. 400 places, 1 million people at the start, 16 threads:
+
+| | One month |
+|---|---|
+| Year 6, waste removed, places on several threads | 0.75 s |
+| Year 6, ships on several threads too | 0.33 s |
+| Year 30, 1.4 million people | 0.96 and 1.24 s, two runs of slightly different versions |
+
+- **Places far enough apart trade at the same time.** A ship only changes places known in its port, so ports without a common neighbour cannot
+  disturb each other. The history is the same with any number of threads, a test checks it.
+- **Do not calculate from young worlds.** Year 6 promised 66 minutes for 1000 years, year 30 says 3 to 4 hours.
+- **Shares are the slowest part of an old world.** One family has 15 shareholdings in year 10 and 29 in year 50 (6 places), and it still grows.
+- **Is it the same economy?** 24 mild and 24 hard worlds over 80 years, old and new version. Mild: no difference beyond chance. Hard: one of about 40 values
+  is, empty jobs 31.2% instead of 30.6%. Starved 15 instead of 1.4 per world, but +-14, so that is open. Hungry months in a normal world: 1 of 192
+  worlds, before none.
+- **One test had only passed by luck.** Reused fields were tested with one seed, and 46 of 60 other seeds failed even in the old version.
+  It uses the average of 8 now.
+- The check of all shares runs once a year, or in every month with `auditEveryStep`. Money and goods are still checked every month.
+
 ## 8. Known weaknesses
 
 1. **Hunger around year 8 to 10**, in all 16 economies we checked, for one or two months. The first building boom draws workers away from farms.

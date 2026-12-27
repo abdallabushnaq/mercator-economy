@@ -280,6 +280,29 @@ final class WorldStress {
         }
     }
 
+    /** all measures of these worlds, one line each, to compare two versions of the program with {@link #compareFiles} */
+    static List<String> measure(int seeds, int years, boolean hard) {
+        Experiment normal = (hard ? hard(WITHOUT) : WITHOUT).getFirst();
+        double[][] all    = IntStream.rangeClosed(1, seeds).parallel().mapToObj(seed -> {
+            Run r = run(normal, seed, years);
+            return MEASURES.stream().mapToDouble(m -> m.value.applyAsDouble(r)).toArray();
+        }).toArray(double[][]::new);
+        return IntStream.range(0, MEASURES.size()).mapToObj(i -> MEASURES.get(i).name + ";" + java.util.Arrays.stream(all).map(a -> "" + a[i]).collect(Collectors.joining(";"))).toList();
+    }
+
+    /** differences between two results of {@link #measure}, a difference counts if it is more than twice its error */
+    static List<String> compareFiles(List<String> before, List<String> after) {
+        return IntStream.range(0, before.size()).mapToObj(i -> {
+            double[] a     = numbers(before.get(i)), b = numbers(after.get(i));
+            double   error = Math.sqrt(variance(a) / a.length + variance(b) / b.length), diff = mean(b) - mean(a);
+            return String.format(Locale.ROOT, "  %-28s %10.2f %10.2f   difference %8.2f +- %.2f %s", before.get(i).split(";")[0], mean(a), mean(b), diff, error, Math.abs(diff) > 2 * error ? "<-- more than chance" : "");
+        }).toList();
+    }
+
+    private static double[] numbers(String line) {
+        return java.util.Arrays.stream(line.split(";")).skip(1).mapToDouble(Double::parseDouble).toArray();
+    }
+
     /** @return what switches this rule off */
     static java.util.function.Consumer<PeopleParams> without(String rule) {
         return WITHOUT.stream().filter(x -> x.name.equals(rule)).findFirst().orElseThrow(() -> new IllegalArgumentException("unknown rule " + rule)).setup;

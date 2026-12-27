@@ -8,7 +8,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.ForkJoinPool;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 /**
@@ -42,8 +44,21 @@ public final class World {
     /** what the businesses of a place sell to and buy from ships, best price first; null after something was traded */
     private final Offer[][][]       supplies, demands;
     private final List<Trader>      traders = new ArrayList<>();
+    /** cargo of the ships that are in a place or on their way to it: food, comforts and every luxury; the first is negative if it must be counted again */
+    private final long[][]          coming;
     /** the same ships by the place they are in or sail to */
     private final List<List<Trader>> bound  = new ArrayList<>();
+    /** the same ships by their home, and those that were founded today */
+    private final List<List<Trader>> fleet = new ArrayList<>(), newShips = new ArrayList<>();
+    /** ships that are in port today and can trade */
+    private final List<List<Trader>> arrivals = new ArrayList<>();
+    private final List<List<PeopleEconomy>> distant;
+    /** what was sold in every place today: food, comforts, luxuries */
+    private final double[][]         moved;
+    /** every place has its own chance, so it does not matter which one trades first */
+    private final Random[]           portRandom;
+    /** null if everything runs on one thread */
+    private final ForkJoinPool       pool;
 
     // counted during one month
     /** units delivered */
@@ -61,6 +76,7 @@ public final class World {
         p = new PeopleParams();
         setup.accept(p);
         random = new Random(seed);
+        pool   = p.threads > 1 ? new ForkJoinPool(p.threads) : null;
         double[][] position = new double[p.places][2];
         double     sum      = 0;
         double[]   soil     = new double[p.places];
@@ -88,13 +104,22 @@ public final class World {
             e.place = i;
             places.add(e);
             bound.add(new ArrayList<>());
+            arrivals.add(new ArrayList<>());
+            fleet.add(new ArrayList<>());
+            newShips.add(new ArrayList<>());
         }
+        distant      = distantGroups(known).stream().map(g -> g.stream().map(places::get).toList()).toList();
+        moved        = new double[p.places][Trader.LUXURY + 1];
+        portRandom   = IntStream.range(0, p.places).mapToObj(i -> new Random(seed * 1_000_003 + i)).toArray(Random[]::new);
         shipYield    = new double[p.places];
         wished       = new double[p.places][];
         soldFor      = new double[p.places][];
+        coming       = new long[p.places][];
         for (int i = 0; i < p.places; i++) {
             wished[i]  = new double[known[i].length];
             soldFor[i] = new double[known[i].length];
+            coming[i]  = new long[Trader.LUXURY + known[i].length];
+            coming[i][0] = -1;
         }
         sellers      = newLists(p.places);
         supplies     = new Offer[p.places][Trader.LUXURY + 1][];
@@ -186,9 +211,16 @@ public final class World {
                     e.setHarvest(Math.clamp(1 + p.harvestSpread * random.nextGaussian(), p.worstHarvest, p.bestHarvest));
             month++;
         }
-        for (PeopleEconomy e : places)
-            if (monthDay(e) == day)
-                latest[e.place] = e.advanceMonth();
+        List<PeopleEconomy> today = places.stream().filter(e -> monthDay(e) == day).toList();
+        if (pool == null || today.size() < 2)
+            today.forEach(this::advanceMonth);
+        else
+            pool.submit(() -> today.parallelStream().forEach(this::advanceMonth)).join();
+        // always in the same order, no matter which place was ready first
+        for (PeopleEconomy e : today) {
+            traders.addAll(newShips.get(e.place));
+            newShips.get(e.place).clear();
+        }
         long start = System.nanoTime();
         if (day == 0) {
             for (PeopleEconomy e : places)
@@ -208,14 +240,17 @@ public final class World {
                 for (PeopleEconomy e : places)
                     if (monthDay(e) == next)
                         luxuryPrices(e);
-            for (PeopleEconomy e : places)
-                if (monthDay(e) == next)
-                    watchPrices(e);
+            forDistantPlaces(e -> monthDay(e) == next, this::watchPrices);
         }
         tradeNanos += System.nanoTime() - start;
         day = (day + 1) % DAYS;
         if (day == 0 && baseMoney() != baseMoney)
             throw new IllegalStateException("month " + month + ": money got lost between the places");
+    }
+
+    /** several places can do this at the same time, so it must not change anything outside of this place */
+    private void advanceMonth(PeopleEconomy e) {
+        latest[e.place] = e.advanceMonth();
     }
 
     /** day of the month on which people of a place are paid and go shopping; spread evenly, so no day has much more to calculate */
@@ -260,25 +295,82 @@ public final class World {
         for (Trader t : List.copyOf(traders))
             if (t.daysLeft > 0 && --t.daysLeft > 0 || t.idle)
                 continue;
+            else if (t.quits)
+                // this changes its home, which can be far away
+                quit(t);
             else
+                arrivals.get(t.to.place).add(t);
+        forDistantPlaces(e -> !arrivals.get(e.place).isEmpty(), e -> {
+            for (Trader t : arrivals.get(e.place))
                 inPort(t);
+            arrivals.get(e.place).clear();
+        });
+        for (int i = 0; i < moved.length; i++) {
+            foodMoved += moved[i][Trader.FOOD];
+            comfortsMoved += moved[i][Trader.COMFORT];
+            luxuriesMoved += moved[i][Trader.LUXURY];
+            Arrays.fill(moved[i], 0);
+        }
         for (Trader t : traders)
             if (monthDay(t.at) == (day + 1) % DAYS)
                 t.waiting = t.idle && t.cargo() > 0 ? t.waiting + 1 : 0;
     }
 
+    /**
+     * Places that know no common place can trade at the same time, because a ship only changes places that are known in its port.
+     * Always in the same groups, so the results do not depend on the number of threads.
+     */
+    private void forDistantPlaces(Predicate<PeopleEconomy> which, Consumer<PeopleEconomy> action) {
+        for (List<PeopleEconomy> group : distant) {
+            List<PeopleEconomy> busy = group.stream().filter(which).toList();
+            if (pool == null || busy.size() < 2)
+                busy.forEach(action);
+            else
+                pool.submit(() -> busy.parallelStream().forEach(action)).join();
+        }
+    }
+
+    /** groups of places that have no neighbour in common */
+    static List<List<Integer>> distantGroups(int[][] known) {
+        List<List<Integer>> groups = new ArrayList<>();
+        List<boolean[]>     taken  = new ArrayList<>();
+        for (int i = 0; i < known.length; i++) {
+            int g = 0;
+            while (g < groups.size() && overlaps(taken.get(g), known[i]))
+                g++;
+            if (g == groups.size()) {
+                groups.add(new ArrayList<>());
+                taken.add(new boolean[known.length]);
+            }
+            groups.get(g).add(i);
+            for (int k : known[i])
+                taken.get(g)[k] = true;
+        }
+        return groups;
+    }
+
+    private static boolean overlaps(boolean[] taken, int[] places) {
+        for (int k : places)
+            if (taken[k])
+                return true;
+        return false;
+    }
+
+    private void quit(Trader t) {
+        t.at = t.to;
+        coming[t.at.place][0] = -1;
+        // the cargo is sold at any price
+        t.waiting = p.traderPatience + 1;
+        if (t.cargo() > 0)
+            sell(t);
+        t.home.finance.close(t.business, "trade does not pay any more");
+        gaveUp++;
+        remove(t);
+    }
+
     private void inPort(Trader t) {
         t.at = t.to;
-        if (t.quits) {
-            // the cargo is sold at any price
-            t.waiting = p.traderPatience + 1;
-            if (t.cargo() > 0)
-                sell(t);
-            t.home.finance.close(t.business, "trade does not pay any more");
-            gaveUp++;
-            remove(t);
-            return;
-        }
+        coming[t.at.place][0] = -1;
         // a ship without enough crew stays in port
         if (t.business.labour() < p.shipCrew / 2) {
             t.idle = true;
@@ -306,12 +398,15 @@ public final class World {
 
     private void remove(Trader t) {
         traders.remove(t);
+        fleet.get(t.home.place).remove(t);
         bound.get(t.to.place).remove(t);
+        coming[t.to.place][0] = -1;
     }
 
     private void sail(Trader t, PeopleEconomy to) {
         bound.get(t.to.place).remove(t);
         bound.get(to.place).add(t);
+        coming[t.to.place][0] = coming[to.place][0] = -1;
         t.to       = to;
         t.daysLeft = distance(t.at, to);
     }
@@ -350,6 +445,7 @@ public final class World {
     }
 
     private void sell(Trader t) {
+        coming[t.at.place][0] = -1;
         if (t.good >= Trader.LUXURY) {
             sellLuxury(t);
             return;
@@ -377,10 +473,10 @@ public final class World {
             // customers pay for expensive imports, mixed with what was already in store
             b.price = Math.max(b.price, (stock * b.price + goods * price / (1 - p.resellMargin)) / (stock + goods));
             if (t.good == Trader.FOOD) {
-                foodMoved += goods / UNIT;
+                moved[t.at.place][Trader.FOOD] += goods / UNIT;
                 t.at.importedFood += goods / UNIT;
             } else
-                comfortsMoved += goods / UNIT;
+                moved[t.at.place][Trader.COMFORT] += goods / UNIT;
         }
         // a rest that is not worth the time
         if (t.cargo() > 0 && t.cargo() < 0.02 * p.cargoPerCrew * p.shipCrew) {
@@ -402,12 +498,17 @@ public final class World {
         double before = own.account.goods();
         double earned = 0;
         List<Family> customers = new ArrayList<>(t.at.families);
-        Collections.shuffle(customers, random);
-        for (Family f : customers) {
-            if (own.account.goods() == 0)
-                break;
+        wished(t.at, kind);
+        double[] all    = wished[t.at.place];
+        Random   random = portRandom[t.at.place];
+        // nobody is asked any more if nobody has money for it
+        for (int i = 0; i < customers.size() && own.account.goods() > 0 && all[kind] > 1e-6; i++) {
+            // anybody who was not asked yet, most ships are empty long before everybody was
+            Collections.swap(customers, i, i + random.nextInt(customers.size() - i));
+            Family f = customers.get(i);
             if (f.wishes.length == 0 || f.wishes[kind] <= 0)
                 continue;
+            double freeBefore = Math.max(0, t.at.free(f) / UNIT), wish = f.wishes[kind];
             long money = Math.min((long) (f.wishes[kind] * UNIT), Math.max(0, t.at.free(f)));
             long goods = Math.min(own.account.goods(), (long) (money / price));
             if (goods <= 0)
@@ -419,11 +520,14 @@ public final class World {
                 t.home.ledger.export(own.account, t.at.ledger, f.account, goods, money);
             t.at.luxuryBought(f, goods, money);
             f.wishes[kind] = Math.max(0, f.wishes[kind] - money / UNIT);
+            // only what this customer still wants has changed, the monthly count removes rounding errors
+            double free = Math.max(0, t.at.free(f) / UNIT);
+            for (int k = 0; k < all.length; k++)
+                all[k] = Math.max(0, all[k] + Math.min(f.wishes[k], free) - Math.min(k == kind ? wish : f.wishes[k], freeBefore));
             earned += money / UNIT;
-            luxuriesMoved += goods / UNIT;
+            moved[t.at.place][Trader.LUXURY] += goods / UNIT;
         }
         soldFor[t.at.place][kind] += earned;
-        Arrays.fill(wished[t.at.place], Double.NaN);
         double cost = before == 0 ? 0 : t.paid * (before - own.account.goods()) / before;
         t.paid -= cost;
         own.income += earned - cost;
@@ -436,16 +540,19 @@ public final class World {
         int place = e.place;
         // counting again is only needed after a sale
         if (Double.isNaN(wished[place][kind]))
-            wished[place][kind] = countWishes(e, kind);
+            countWishes(e, wished[place]);
         return wished[place][kind];
     }
 
-    private static double countWishes(PeopleEconomy e, int kind) {
-        double sum = 0;
+    /** all luxuries at once, because looking at every family takes the time */
+    private static void countWishes(PeopleEconomy e, double[] sum) {
+        Arrays.fill(sum, 0);
         for (Family f : e.families)
-            if (f.wishes.length > 0)
-                sum += Math.min(f.wishes[kind], Math.max(0, e.free(f) / UNIT));
-        return sum;
+            if (f.wishes.length > 0) {
+                double free = Math.max(0, e.free(f) / UNIT);
+                for (int k = 0; k < sum.length; k++)
+                    sum[k] += Math.min(f.wishes[k], free);
+            }
     }
 
     /** luxuries get dearer where ships leave customers behind, and cheaper where cargo stays unsold */
@@ -568,12 +675,21 @@ public final class World {
 
     /** cargo of all ships that are in this place or on their way to it, in units */
     private double coming(PeopleEconomy e, int good) {
-        // whole numbers, so the order of the ships does not matter
-        long goods = 0;
-        for (Trader t : bound.get(e.place))
-            if (t.good == good)
-                goods += t.business.account.goods();
-        return goods / (double) UNIT;
+        int i = good < Trader.LUXURY ? good : Trader.LUXURY + slot(e.place, good - Trader.LUXURY);
+        // a luxury that nobody knows here
+        if (i < 0 || good >= Trader.LUXURY && i < Trader.LUXURY)
+            return 0;
+        long[] cargo = coming[e.place];
+        // counting again is only needed after one of these ships came, left, loaded or sold something
+        if (cargo[0] < 0) {
+            Arrays.fill(cargo, 0);
+            for (Trader t : bound.get(e.place)) {
+                int k = t.good < Trader.LUXURY ? t.good : Trader.LUXURY + Math.max(0, slot(e.place, t.good - Trader.LUXURY));
+                // whole numbers, so the order of the ships does not matter
+                cargo[k] += t.business.account.goods();
+            }
+        }
+        return cargo[i] / (double) UNIT;
     }
 
     /** average price for a full ship, after everything that is already on its way was sold */
@@ -610,7 +726,7 @@ public final class World {
         if (p.foresight == 0 || lost <= p.harvestSpread)
             return now;
         double stock = 0, sales = 0, price = 0, coming = coming(e, Trader.FOOD);
-        for (Business b : e.businesses)
+        for (Business b : sellers(e, Trader.FOOD))
             if (b.farm) {
                 stock += b.account.goods() / UNIT;
                 sales += b.expectedSales;
@@ -664,8 +780,8 @@ public final class World {
             return false;
         double profit = 0;
         int    n      = 0;
-        for (Trader t : traders)
-            if (t.home == e && !t.business.closed) {
+        for (Trader t : fleet.get(e.place))
+            if (!t.business.closed) {
                 // one at a time
                 if (t.business.buildings < p.shipCrew / 2)
                     return false;
@@ -679,7 +795,8 @@ public final class World {
     void build(PeopleEconomy e, Family f) {
         Business b = e.finance.foundTrader(f, shipPrice(e));
         if (b != null) {
-            traders.add(b.trader = new Trader(b, e));
+            newShips.get(e.place).add(b.trader = new Trader(b, e));
+            fleet.get(e.place).add(b.trader);
             bound.get(e.place).add(b.trader);
         }
     }

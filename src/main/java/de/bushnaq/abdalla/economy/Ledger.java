@@ -12,8 +12,20 @@ public final class Ledger {
     public static final long          UNIT     = 1_000_000L;
     private final       List<Account> accounts = new ArrayList<>();
     private             long          credit;
-    private             long          goodsExpected;
-    private             long          moneyExpected;
+    private volatile    long          goodsExpected;
+    private volatile    long          moneyExpected;
+
+    private static final java.util.concurrent.atomic.AtomicLongFieldUpdater<Ledger> GOODS = java.util.concurrent.atomic.AtomicLongFieldUpdater.newUpdater(Ledger.class, "goodsExpected");
+    private static final java.util.concurrent.atomic.AtomicLongFieldUpdater<Ledger> MONEY = java.util.concurrent.atomic.AtomicLongFieldUpdater.newUpdater(Ledger.class, "moneyExpected");
+
+    /** ships of the same home can trade in several places at the same time */
+    private void expectGoods(long change) {
+        GOODS.addAndGet(this, change);
+    }
+
+    private void expectMoney(long change) {
+        MONEY.addAndGet(this, change);
+    }
 
     /** @throws IllegalStateException if any money or goods appeared or vanished */
     public void audit() {
@@ -44,7 +56,7 @@ public final class Ledger {
         if (!(goods >= 0 && from.goods >= goods))
             throw new IllegalStateException(from.owner + " cannot consume " + goods);
         from.goods -= goods;
-        goodsExpected -= goods;
+        expectGoods(-goods);
     }
 
     /** a bank creates money by lending it */
@@ -110,13 +122,13 @@ public final class Ledger {
         if (!(!seller.closed && !buyer.closed))
             throw new IllegalStateException("trade with a closed account");
         seller.goods -= goods;
-        goodsExpected -= goods;
+        expectGoods(-goods);
         buyer.goods += goods;
-        other.goodsExpected += goods;
+        other.expectGoods(goods);
         buyer.money -= money;
-        other.moneyExpected -= money;
+        other.expectMoney(-money);
         seller.money += money;
-        moneyExpected += money;
+        expectMoney(money);
     }
 
     public void produce(Account to, long goods) {

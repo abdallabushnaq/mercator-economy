@@ -5,6 +5,9 @@ public final class PeopleParams {
     /** slower, but shows in which step money or goods got lost */
     public boolean auditEveryStep     = false;
 
+    /** threads for one world, the results are always the same; 1 is best for many worlds at once */
+    public int     threads            = 1;
+
     // people
     public int    adultAge            = 18;
     public int    retirementAge       = 65;

@@ -18,11 +18,15 @@ final class Family {
     /** food for one month, valid if the version is the one of the economy */
     double               need;
     int                  needVersion = -1;
+    /** last check of all shares that saw this family */
+    int                  checked;
     /** money the family wants to spend on every luxury */
     double[]             wishes     = new double[0];
     /** average monthly income after tax */
     double               income;
     double               incomeThisMonth;
+    /** only for statistics: money and businesses at the end of the month */
+    double               wealth;
     /** money for food from the state this month */
     long                 aid;
     final List<Person>   members    = new ArrayList<>();

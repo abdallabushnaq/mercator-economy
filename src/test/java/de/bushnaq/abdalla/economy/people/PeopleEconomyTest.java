@@ -123,26 +123,28 @@ class PeopleEconomyTest {
     /** once, a farm that closed took its fields with it, and hundreds of people had to work on the land of a few farms */
     @Test
     void fieldsOfClosedFarmsAreUsedAgain() {
+        // one economy alone proves nothing, without the rule 40 to 90% of the land is used again
         double[] land = new double[2];
-        for (int i = 0; i < 2; i++) {
-            boolean       stay = i == 1;
-            PeopleParams  p    = new PeopleParams();
-            p.fieldsStay = stay;
-            PeopleEconomy e = new PeopleEconomy(p, 1);
-            for (int m = 0; m < 240; m++)
-                e.advanceMonth();
-            double before = land(e), lost = 0;
-            for (Business b : e.businesses.stream().filter(b -> b.farm).limit(9).toList()) {
-                lost += b.buildings;
-                e.finance.close(b, "test");
+        for (int seed = 1; seed <= 8; seed++)
+            for (int i = 0; i < 2; i++) {
+                boolean       stay = i == 1;
+                PeopleParams  p    = new PeopleParams();
+                p.fieldsStay = stay;
+                PeopleEconomy e = new PeopleEconomy(p, seed);
+                for (int m = 0; m < 240; m++)
+                    e.advanceMonth();
+                double before = land(e), lost = 0;
+                for (Business b : e.businesses.stream().filter(b -> b.farm).limit(9).toList()) {
+                    lost += b.buildings;
+                    e.finance.close(b, "test");
+                }
+                assertEquals(before - lost, land(e), 1e-9);
+                assertEquals(stay ? lost : 0, e.finance.freeFields, stay ? 0.1 * lost : 0);
+                for (int m = 0; m < 12; m++)
+                    e.advanceMonth();
+                land[i] += land(e) / before / 8;
             }
-            assertEquals(before - lost, land(e), 1e-9);
-            assertEquals(stay ? lost : 0, e.finance.freeFields, stay ? 0.1 * lost : 0);
-            for (int m = 0; m < 12; m++)
-                e.advanceMonth();
-            land[i] = land(e) / before;
-        }
-        assertTrue(land[0] < 0.6 && land[1] > 0.8, land[0] + " and " + land[1] + " of the land is used after a year");
+        assertTrue(land[0] < 0.85 && land[1] > 0.95, land[0] + " and " + land[1] + " of the land is used after a year");
     }
 
     private static double land(PeopleEconomy e) {

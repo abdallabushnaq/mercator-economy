@@ -66,8 +66,9 @@ not just packaging it. Questions to answer then:
 
 ## H: Faster tests
 
-We need many tests with 1 million people over 1000 years, and one takes 12 to 21 hours today. Measurements and options are in
-[ticket 1](https://github.com/abdallabushnaq/mercator-economy/issues/1). Speed in the running game is a separate and less urgent question.
+We need many tests with 1 million people over 1000 years, and one took 12 to 21 hours. Now it is about 3 to 4 hours at the speed of year 30, and probably
+more, because shareholdings keep growing. The target is 1 hour, always tested at the full size. Measurements and options are in
+[ticket 1](https://github.com/abdallabushnaq/mercator-economy/issues/1), and the idea of a GPU in [its own design](design/gpu.md). Speed in the running game is a separate and less urgent question.
 
 ## Done
 

@@ -27,6 +27,8 @@ final class Finance {
     /** since the start */
     double                      fieldsSold;
 
+    private int checks;
+
     // counted during one month
     int bankruptcies, built, closed, rescues, sold, takeovers;
     /** money for shares, and the part of it that went to businesses */
@@ -191,6 +193,7 @@ final class Finance {
         e.ledger.lend(b.account, amount);
         bank.loans.add(loan);
         b.loans.add(loan);
+        b.debt = -1;
     }
 
     /** money that must stay in the business */
@@ -211,6 +214,7 @@ final class Finance {
                 part = Math.min(part, b.account.money());
                 e.ledger.repay(b.account, part);
                 l.open -= part;
+                b.debt = -1;
                 if (l.open == 0) {
                     l.bank.loans.remove(l);
                     b.loans.remove(l);
@@ -295,6 +299,7 @@ final class Finance {
 
     /** pays back as much as possible, the rest is a loss of the banks */
     private void settle(Business b) {
+        b.debt = -1;
         for (Loan l : List.copyOf(b.loans)) {
             long paid = Math.min(l.open, b.account.money());
             e.ledger.repay(b.account, paid);
@@ -306,6 +311,7 @@ final class Finance {
             l.bank.loans.remove(l);
         }
         b.loans.clear();
+        b.debt = -1;
     }
 
     /** a failed bank cannot return all deposits, so every family loses the same share of its money */
@@ -547,9 +553,12 @@ final class Finance {
     /** the enterprising family with the most shares runs the business */
     void changeControl(Business b) {
         Family old = b.owner, best = old;
-        for (Family f : b.holders.keySet())
-            if (f.enterprising() && b.sharesOf(f) > b.sharesOf(best))
-                best = f;
+        long most = b.sharesOf(old);
+        for (java.util.Map.Entry<Family, Long> h : b.holders.entrySet())
+            if (h.getValue() > most && h.getKey().enterprising()) {
+                best = h.getKey();
+                most = h.getValue();
+            }
         if (best == old)
             return;
         long n = b.sharesOf(old);
@@ -561,18 +570,23 @@ final class Finance {
 
     /** every share exists once, and both sides know about it */
     void auditShares() {
-        java.util.Set<Family> known = new java.util.HashSet<>(e.families);
+        checks++;
+        int shareholders = 0;
+        for (Family f : e.families)
+            f.checked = checks;
         for (Business b : e.businesses) {
             if (b.sharesOf(b.owner) < 0 || b.holders.containsKey(b.owner) || !b.owner.businesses.contains(b))
                 throw new IllegalStateException(b.name() + " has wrong shares of the owner");
+            shareholders += b.holders.size();
             for (Family f : b.holders.keySet())
-                if (!f.holdings.contains(b) || !known.contains(f))
+                if (!f.holdings.contains(b) || f.checked != checks)
                     throw new IllegalStateException(b.name() + " has a shareholder who does not exist or does not know it");
         }
+        // every shareholder knows its shares, so families know too many if they know more than there are
         for (Family f : e.families)
-            for (Business b : f.holdings)
-                if (b.closed || !b.holders.containsKey(f))
-                    throw new IllegalStateException("a family has shares of " + b.name() + " that do not exist");
+            shareholders -= f.holdings.size();
+        if (shareholders != 0)
+            throw new IllegalStateException("families have shares that do not exist");
     }
 
     double jobCost() {

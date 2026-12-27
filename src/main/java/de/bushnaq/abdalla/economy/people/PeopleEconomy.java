@@ -46,6 +46,13 @@ public final class PeopleEconomy {
     /** true while people are born, marry and die */
     private boolean familiesChange = true;
     private int    needVersion;
+    private static final Comparator<Business> BY_PRICE = Comparator.comparingDouble(b -> b.price);
+    /** all farms, the cheapest first; prices do not change while people shop */
+    private Business[] farmsByPrice = new Business[0];
+    /** the farms before this one are sold out until next month */
+    private int        firstFarm;
+    private Business[] visited      = new Business[8];
+    private List<Business> luxuryShops = List.of();
     /** null if this is the only place */
     World          world;
     /** number of this place in the world */
@@ -201,7 +208,8 @@ public final class PeopleEconomy {
         familiesChange = false;
         needVersion++;
         step("audit", ledger::audit);
-        if (finance != null)
+        // looking at every share takes long, an error is still there at the end of the year
+        if (finance != null && (p.auditEveryStep || month % 12 == 11))
             finance.auditShares();
         month++;
         PeopleStats s = stats();
@@ -553,8 +561,12 @@ public final class PeopleEconomy {
         List<Business> workshops = new ArrayList<>(businesses.stream().filter(Business::workshop).toList());
         List<Family>   queue     = new ArrayList<>(families);
         Collections.shuffle(queue, random);
+        luxuryShops = new ArrayList<>(businesses.stream().filter(b -> b.luxury).toList());
         // farm workers get their food first
-        queue.sort(Comparator.comparing(f -> f.members.stream().noneMatch(m -> m.employer != null && m.employer.farm)));
+        queue = farmersFirst(queue);
+        farmsByPrice = farms.toArray(new Business[0]);
+        firstFarm    = 0;
+        Arrays.sort(farmsByPrice, BY_PRICE);
         // everybody gets the chance to buy food for this month before anybody fills the pantry
         for (Family f : queue)
             buyFoodForThisMonth(f, farms);
@@ -585,6 +597,18 @@ public final class PeopleEconomy {
             foodPrice = spentOnFood / foodBought;
     }
 
+    private static List<Family> farmersFirst(List<Family> families) {
+        List<Family> sorted = new ArrayList<>(families.size()), others = new ArrayList<>(families.size());
+        for (Family f : families) {
+            boolean farmer = false;
+            for (Person m : f.members)
+                farmer |= m.employer != null && m.employer.farm;
+            (farmer ? sorted : others).add(f);
+        }
+        sorted.addAll(others);
+        return sorted;
+    }
+
     /** the richer a family, the more it wants luxuries. @return money that is not spent on comforts */
     private long saveForLuxuries(Family f, long budget) {
         double kept    = 0;
@@ -599,11 +623,10 @@ public final class PeopleEconomy {
             f.wishes[k] = wish;
         }
         // the local one is for sale all the time, the others when a ship arrives
-        List<Business> local  = new ArrayList<>(businesses.stream().filter(b -> b.luxury).toList());
         long           before = f.account.money();
         long           money  = Math.min((long) (f.wishes[p.ownLuxury] * UNIT), Math.max(0, free(f)));
-        if (money > 0 && !local.isEmpty())
-            ledger.consume(f.account, buy(f.account, f.account, local, null, Long.MAX_VALUE, money, 3, true));
+        if (money > 0 && !luxuryShops.isEmpty())
+            ledger.consume(f.account, buy(f.account, f.account, luxuryShops, null, Long.MAX_VALUE, money, 3, true));
         double paid = (before - f.account.money()) / UNIT;
         f.wishes[p.ownLuxury] = Math.max(0, f.wishes[p.ownLuxury] - paid);
         spentOnLuxuries += paid;
@@ -624,9 +647,12 @@ public final class PeopleEconomy {
         for (int attempt = 0; attempt < 3 && f.account.goods() < need; attempt++) {
             long missing = need - f.account.goods();
             // first the usual few farms, then all of them
-            buy(f, farms, missing, f.account.money(), attempt == 0 ? 3 : farms.size(), attempt == 0);
+            if (attempt == 0)
+                buy(f, farms, missing, f.account.money(), 3, true);
+            else
+                buy(f.account, f.account, farmsByPrice, soldOut(), farmsByPrice.length, missing, f.account.money(), false);
             missing = need - f.account.goods();
-            long price = cheapest(farms, missing);
+            long price = cheapest(missing);
             if (missing <= 0 || price <= f.account.money())
                 continue;
             long short_ = price - f.account.money();
@@ -645,12 +671,18 @@ public final class PeopleEconomy {
         }
     }
 
+    /** @return the first farm that still has food */
+    private int soldOut() {
+        while (firstFarm < farmsByPrice.length && farmsByPrice[firstFarm].account.goods() == 0)
+            firstFarm++;
+        return firstFarm;
+    }
+
     /** what the missing food costs at the cheapest farms that have some */
-    private long cheapest(List<Business> farms, long missing) {
-        List<Business> sorted = new ArrayList<>(farms);
-        sorted.sort(Comparator.comparingDouble(b -> b.price));
+    private long cheapest(long missing) {
         double cost = 0;
-        for (Business b : sorted) {
+        for (int i = soldOut(); i < farmsByPrice.length; i++) {
+            Business b = farmsByPrice[i];
             long amount = Math.min(missing, b.account.goods());
             cost += amount * b.price;
             missing -= amount;
@@ -707,15 +739,27 @@ public final class PeopleEconomy {
             return 0;
         for (int i = 0; i < n; i++)
             Collections.swap(workshops, i, i + random.nextInt(workshops.size() - i));
-        List<Business> visited = new ArrayList<>(workshops.subList(0, n));
-        double         sum     = 0;
-        for (Business b : visited)
-            sum += Math.pow(b.price, -p.priceSense);
+        double sum = 0;
+        for (int i = 0; i < n; i++)
+            sum += workshops.get(i).attraction(p.priceSense);
         long before = f.account.money(), got = 0;
-        for (Business b : visited)
-            got += buy(f.account, f.account, new ArrayList<>(List.of(b)), null, Long.MAX_VALUE, (long) (budget * Math.pow(b.price, -p.priceSense) / sum), 1, false);
+        for (int i = 0; i < n; i++) {
+            Business b    = workshops.get(i);
+            long     part = (long) (budget * b.attraction(p.priceSense) / sum);
+            if (part <= 0)
+                continue;
+            Business[] one = visited(1);
+            one[0] = b;
+            got += buy(f.account, f.account, one, 0, 1, Long.MAX_VALUE, part, false);
+        }
         long left = budget - (before - f.account.money());
-        return got + buy(f.account, f.account, visited, null, Long.MAX_VALUE, left, visited.size(), true);
+        if (left <= 0)
+            return got;
+        Business[] visited = visited(n);
+        for (int i = 0; i < n; i++)
+            visited[i] = workshops.get(i);
+        sortByPrice(visited, n);
+        return got + buy(f.account, f.account, visited, 0, n, Long.MAX_VALUE, left, true);
     }
 
     /** @param into gets the goods, @param payer pays for them */
@@ -729,15 +773,47 @@ public final class PeopleEconomy {
             return 0;
         for (int i = 0; i < visits; i++)
             Collections.swap(sellers, i, i + random.nextInt(sellers.size() - i));
-        List<Business> visited = new ArrayList<>(sellers.subList(0, visits));
-        visited.sort(Comparator.comparingDouble(b -> b.price));
+        Business[] visited = visited(visits);
+        for (int i = 0; i < visits; i++)
+            visited[i] = sellers.get(i);
+        sortByPrice(visited, visits);
         if (regular != null) {
-            if (!visited.remove(regular))
-                visited.removeLast();
-            visited.addFirst(regular);
+            // instead of the most expensive one, if it is not among them
+            int at = 0;
+            while (at < visits - 1 && visited[at] != regular)
+                at++;
+            System.arraycopy(visited, 0, visited, 1, at);
+            visited[0] = regular;
         }
+        return buy(into, payer, visited, 0, visits, wanted, budget, first);
+    }
+
+    /** room for the sellers a customer visits, always the same because nobody shops at the same time */
+    private Business[] visited(int n) {
+        if (visited.length < n)
+            visited = new Business[2 * n];
+        return visited;
+    }
+
+    private static void sortByPrice(Business[] b, int n) {
+        if (n > 8) {
+            Arrays.sort(b, 0, n, BY_PRICE);
+            return;
+        }
+        for (int i = 1; i < n; i++) {
+            Business x = b[i];
+            int      k = i;
+            for (; k > 0 && b[k - 1].price > x.price; k--)
+                b[k] = b[k - 1];
+            b[k] = x;
+        }
+    }
+
+    /** from these sellers, in this order */
+    private long buy(Account into, Account payer, Business[] visited, int from, int to, long wanted, long budget, boolean first) {
         long got = 0;
-        for (Business b : visited) {
+        for (int i = from; i < to && got < wanted && budget > 0; i++) {
+            Business b = visited[i];
             long sold  = Math.min(Math.min(wanted - got, (long) (budget / b.price)), b.account.goods());
             long money = Math.min(budget, Math.round(sold * b.price));
             ledger.trade(b.account, into, sold, 0);
@@ -755,11 +831,11 @@ public final class PeopleEconomy {
             }
         }
         // only customers who leave without what they could pay for are missed sales
-        double missed = Math.min(wanted - got, budget / visited.getLast().price) / UNIT / visits;
-        if (first && missed > 0.001)
-            for (Business b : visited) {
-                b.demand += missed;
-                b.missed += missed;
+        double missed = first ? Math.min(wanted - got, budget / visited[to - 1].price) / UNIT / (to - from) : 0;
+        if (missed > 0.001)
+            for (int i = from; i < to; i++) {
+                visited[i].demand += missed;
+                visited[i].missed += missed;
             }
         return got;
     }
@@ -828,14 +904,15 @@ public final class PeopleEconomy {
 
     /** what families with children spend on food becomes normal for everybody after some time */
     private void adaptParents() {
-        List<Double> shares = new ArrayList<>();
+        double[] shares = new double[families.size()];
+        int      n      = 0;
         for (Family f : families)
             if (f.income > 0 && f.members.stream().anyMatch(m -> m.age() < p.adultAge))
-                shares.add(need(f) * foodPrice / f.income);
-        if (shares.isEmpty())
+                shares[n++] = need(f) * foodPrice / f.income;
+        if (n == 0)
             return;
-        Collections.sort(shares);
-        double usual = Math.min(p.highestFoodShare, p.toleratedFoodShare * shares.get(shares.size() / 2));
+        Arrays.sort(shares, 0, n);
+        double usual = Math.min(p.highestFoodShare, p.toleratedFoodShare * shares[n / 2]);
         affordable += (usual - affordable) / (12 * p.yearsToAdapt);
     }
 
@@ -1033,6 +1110,31 @@ public final class PeopleEconomy {
         return sum;
     }
 
+    /** the same as {@link #wealth} for every family, but much faster because it looks at every business only once */
+    private double[] wealthPerAdult() {
+        for (Family f : families)
+            f.wealth = f.account.money() / UNIT;
+        if (finance != null) {
+            for (Business b : businesses) {
+                double equity = finance.equity(b);
+                b.owner.wealth += equity * b.stake(b.owner);
+                for (Map.Entry<Family, Long> h : b.holders.entrySet())
+                    h.getKey().wealth += equity * h.getValue() / b.shares;
+            }
+            for (Bank b : finance.banks)
+                b.owner.wealth += b.account.money() / UNIT;
+        }
+        double[] wealth = new double[families.size()];
+        for (int i = 0; i < wealth.length; i++) {
+            int adults = 0;
+            for (Person m : families.get(i).members)
+                if (m.age() >= p.adultAge)
+                    adults++;
+            wealth[i] = families.get(i).wealth / Math.max(1, adults);
+        }
+        return wealth;
+    }
+
     private PeopleStats stats() {
         int    able    = 0, jobless = 0, idle = 0;
         double wages   = 0, workers = 0;
@@ -1049,7 +1151,7 @@ public final class PeopleEconomy {
         for (Business b : businesses)
             if (b.staff.isEmpty())
                 idle++;
-        double[] money = families.stream().mapToDouble(f -> wealth(f) / Math.max(1, f.members.stream().filter(m -> m.age() >= p.adultAge).count())).toArray();
+        double[] money = wealthPerAdult();
         Arrays.sort(money);
         double sum = 0, ranked = 0, top = 0;
         int    n   = money.length;
