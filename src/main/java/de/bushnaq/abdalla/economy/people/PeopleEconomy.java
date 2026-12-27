@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -34,6 +35,8 @@ public final class PeopleEconomy {
     final Journal  journal = new Journal();
     /** what the simulation is doing, for error reports */
     private String step    = "start";
+    /** computing time of every step so far, only for {@link SpeedWatch} */
+    final Map<String, Long> stepNanos = new LinkedHashMap<>();
     private final long seed;
     private int    nextBusiness;
     /** null if businesses cannot be built or bought */
@@ -209,7 +212,9 @@ public final class PeopleEconomy {
     /** with {@link PeopleParams#auditEveryStep} an error is found in the step that made it and not at the end of the month */
     private void step(String name, Runnable action) {
         step = name;
+        long start = System.nanoTime();
         action.run();
+        stepNanos.merge(name, System.nanoTime() - start, Long::sum);
         if (p.auditEveryStep)
             ledger.audit();
     }

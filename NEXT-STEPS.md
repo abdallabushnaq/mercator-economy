@@ -17,9 +17,9 @@ benefit is removed again. A question that comes up twice gets a tool with a test
 | E | Nations, weapons and war | conflicts, and customers for a player who sells weapons to both sides | D | large | idea |
 | F | The player | acts by the same rules as every sim: buy, sell, found, own shares, trade | - | large | idea |
 | G | A library, then used by mercator | the game gets a stable economy | F | large | idea |
-| H | Speed for a million people | see below | - | large | idea |
+| H | [Faster tests](https://github.com/abdallabushnaq/mercator-economy/issues/1) | 1 million people for 1000 years in about an hour | - | large | **first**, then we decide the world size |
 
-**Suggested order:** B, A, D, then F. Illness is smaller than machines and changes no business that exists, so it is the safer start. Machines
+**Suggested order:** H and the size of the world, because probably no economy is stable at every size. Then B, A, D, then F. Illness is smaller than machines and changes no business that exists, so it is the safer start. Machines
 and raw materials prepare weapons. The player should come before war, so that war is built for a player.
 
 ## C: Luxuries with a character
@@ -64,21 +64,10 @@ not just packaging it. Questions to answer then:
   The events of these years are the history of the world, which a game can tell.
 - Our experiments, debug tools and old models should be separate from the library.
 
-## H: Speed for a million people
+## H: Faster tests
 
-The goal is 1 million sims, if computing time allows, while the game graphics need CPU too. mercator has at least 220 planets, so about 4500
-sims each. In mercator a year now lasts 10 seconds, a month 0.8 seconds. Today 220 places with 265,000 people take about 1 second per month on one
-thread, so a million would need about 4 seconds.
-
-- **One place is still calculated at once on its day.** That takes a few milliseconds with 1000 people, and would be too long for a very large
-  place.
-- **Trade** takes more than half of the time with 220 places.
-- **Several threads:** today one world uses one thread. Places are independent on their day, so each can have its own thread, and ships trade
-  afterwards on one. Results must stay identical. To fix first: new ships are added to a shared list.
-- **Compact lists** of numbers instead of objects scattered in memory come first, then threads, then vector instructions. Those suit ageing, hunger
-  and wages, but not shopping or looking for work, where each decision depends on the one before.
-- **The GPU** is an idea for much later. It wants thousands of sims to decide at the same moment, but ours act one after another, because the last
-  bread can only be sold once. It would need different markets, and the game graphics already use the GPU.
+We need many tests with 1 million people over 1000 years, and one takes 12 to 21 hours today. Measurements and options are in
+[ticket 1](https://github.com/abdallabushnaq/mercator-economy/issues/1). Speed in the running game is a separate and less urgent question.
 
 ## Done
 

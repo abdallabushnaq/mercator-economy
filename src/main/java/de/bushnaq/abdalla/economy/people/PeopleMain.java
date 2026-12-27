@@ -280,9 +280,10 @@ public final class PeopleMain {
             WorldStress.main(WorldStress.WITHOUT, number(args, 1, 6), number(args, 2, 80), args.length > 3 ? args[3] : "");
             return;
         }
-        // number of places, years before measuring, years to measure
+        // number of places, years before measuring, years to measure, people per place at the start
         if (args.length > 0 && args[0].equals("speed")) {
-            System.out.println(SpeedWatch.of(number(args, 1, 24), 1, number(args, 2, 10), number(args, 3, 2), p -> {}));
+            SpeedWatch w = SpeedWatch.of(number(args, 1, 24), 1, number(args, 2, 10), number(args, 3, 2), SpeedWatch.size(number(args, 1, 24), number(args, 4, 1000)));
+            System.out.println(w + "\n" + w.details());
             return;
         }
         // number of places, seed, harvest in percent, known neighbours (0: no trade)
