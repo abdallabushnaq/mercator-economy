@@ -26,6 +26,10 @@ public final class PeopleEconomy {
     final List<Person>           people     = new ArrayList<>();
     final         Random         random;
     final         Account        state;
+    /** income of owners on its way to the families, always empty at the end of a step */
+    private final Account        dividends;
+    private       int            familyPlaces;
+    private final List<Integer>  freePlaces = new ArrayList<>();
 
     /** share of the income that food may cost a family with one more child */
     private double affordable;
@@ -78,6 +82,7 @@ public final class PeopleEconomy {
         this.seed = seed;
         random = new Random(seed);
         state  = ledger.open("state", 0, 0);
+        dividends = ledger.open("dividends", 0, 0);
         double wage = p.startWageFactor;
         foodPrice = 1.2 / p.farmOutput * p.startPriceFactor;
         while (people.size() < p.startPeople) {
@@ -349,9 +354,8 @@ public final class PeopleEconomy {
     void setOwner(Business b, Family f) {
         b.owner.businesses.remove(b);
         // the shares that nobody else holds always belong to the owner
-        if (b.holders.remove(f) != null)
+        if (b.holders.remove(f))
             f.holdings.remove(b);
-        b.heldByOthers = -1;
         b.owner = f;
         f.businesses.add(b);
     }
@@ -366,20 +370,44 @@ public final class PeopleEconomy {
     }
 
     /** pays everybody who holds shares */
-    void payHolders(Business b, long money, boolean income) {
+    void payHolders(Business b, long money) {
         long left = money;
-        for (Map.Entry<Family, Long> h : b.holders.entrySet()) {
-            long part = (long) ((double) money * h.getValue() / b.shares);
+        for (int i = 0; i < b.holders.size(); i++) {
+            long part = part(money, b, i);
             left -= part;
-            if (income)
-                payIncome(b.account, h.getKey(), part);
-            else
-                ledger.pay(b.account, h.getKey().account, part);
+            ledger.pay(b.account, b.holders.family(i).account, part);
         }
-        if (income)
-            payIncome(b.account, b.owner, left);
-        else
-            ledger.pay(b.account, b.owner.account, left);
+        ledger.pay(b.account, b.owner.account, left);
+    }
+
+    private static long part(long money, Business b, int row) {
+        return (long) ((double) money * b.holders.amount(row) / b.shares);
+    }
+
+    /** like {@link #payHolders} with income tax, but the money is collected first and every family gets it in one payment */
+    private void payDividends(Business b, long money, long[] due, double[] income) {
+        long left = money, taxes = 0, net = 0;
+        for (int i = 0; i < b.holders.size(); i++) {
+            long part = part(money, b, i), tax = (long) (part * taxRate);
+            int  f    = b.holders.place(i);
+            left -= part;
+            taxes += tax;
+            net += part - tax;
+            taxed += part / UNIT;
+            due[f] += part - tax;
+            income[f] += (part - tax) / UNIT;
+        }
+        long tax = (long) (left * taxRate);
+        taxed += left / UNIT;
+        due[b.owner.place] += left - tax;
+        income[b.owner.place] += (left - tax) / UNIT;
+        ledger.pay(b.account, state, taxes + tax);
+        ledger.pay(b.account, dividends, net + left - tax);
+    }
+
+    /** every {@link Family#place} is below this */
+    int familyPlaces() {
+        return familyPlaces;
     }
 
     double output(Business b, double labour) {
@@ -521,6 +549,10 @@ public final class PeopleEconomy {
     }
 
     private void payOwners() {
+        long[]   due    = new long[familyPlaces];
+        double[] income = new double[familyPlaces];
+        for (Family f : families)
+            income[f.place] = f.incomeThisMonth;
         for (Business b : businesses) {
             b.expectedSales += 0.2 * (b.demand - b.expectedSales);
             b.undelivered = b.missed;
@@ -532,10 +564,13 @@ public final class PeopleEconomy {
             if (b.trader != null)
                 extra -= Math.round(b.trader.workingCapital() * UNIT);
             if (extra > 0)
-                payHolders(b, extra / 3, true);
+                payDividends(b, extra / 3, due, income);
         }
-        for (Family f : families)
+        for (Family f : families) {
+            ledger.pay(dividends, f.account, due[f.place]);
+            f.incomeThisMonth = income[f.place];
             f.income += 0.1 * (f.incomeThisMonth - f.income);
+        }
     }
 
     // ---------------------------------------------------------------- shopping
@@ -969,6 +1004,7 @@ public final class PeopleEconomy {
 
     private Family newFamily(double income) {
         Family f = new Family(ledger.open("family", 0, 0));
+        f.place = freePlaces.isEmpty() ? familyPlaces++ : freePlaces.removeLast();
         f.income = income;
         families.add(f);
         return f;
@@ -1091,6 +1127,7 @@ public final class PeopleEconomy {
             }
         }
         ledger.close(f.account);
+        freePlaces.add(f.place);
     }
 
     // ---------------------------------------------------------------- statistics
@@ -1112,17 +1149,18 @@ public final class PeopleEconomy {
 
     /** the same as {@link #wealth} for every family, but much faster because it looks at every business only once */
     private double[] wealthPerAdult() {
+        double[] all = new double[familyPlaces];
         for (Family f : families)
-            f.wealth = f.account.money() / UNIT;
+            all[f.place] = f.account.money() / UNIT;
         if (finance != null) {
             for (Business b : businesses) {
                 double equity = finance.equity(b);
-                b.owner.wealth += equity * b.stake(b.owner);
-                for (Map.Entry<Family, Long> h : b.holders.entrySet())
-                    h.getKey().wealth += equity * h.getValue() / b.shares;
+                all[b.owner.place] += equity * b.stake(b.owner);
+                for (int i = 0; i < b.holders.size(); i++)
+                    all[b.holders.place(i)] += equity * b.holders.amount(i) / b.shares;
             }
             for (Bank b : finance.banks)
-                b.owner.wealth += b.account.money() / UNIT;
+                all[b.owner.place] += b.account.money() / UNIT;
         }
         double[] wealth = new double[families.size()];
         for (int i = 0; i < wealth.length; i++) {
@@ -1130,7 +1168,7 @@ public final class PeopleEconomy {
             for (Person m : families.get(i).members)
                 if (m.age() >= p.adultAge)
                     adults++;
-            wealth[i] = families.get(i).wealth / Math.max(1, adults);
+            wealth[i] = all[families.get(i).place] / Math.max(1, adults);
         }
         return wealth;
     }

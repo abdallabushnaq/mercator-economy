@@ -36,7 +36,7 @@ class SharesTest {
         Family        f = others(e, b).getFirst();
         b.give(b.owner, f, b.shares / 4);
         long money = b.account.money(), owner = b.owner.account.money(), other = f.account.money();
-        e.payHolders(b, money, false);
+        e.payHolders(b, money);
         assertEquals(money / 4, f.account.money() - other, 1);
         assertEquals(money, f.account.money() - other + b.owner.account.money() - owner);
     }

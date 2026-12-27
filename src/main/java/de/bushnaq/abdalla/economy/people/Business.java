@@ -3,9 +3,7 @@ package de.bushnaq.abdalla.economy.people;
 import de.bushnaq.abdalla.economy.Account;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 /** A farm or a workshop, owned by a family. The goods in its account are its stock. */
 final class Business {
@@ -49,10 +47,8 @@ final class Business {
     /** the family that runs it, all shares that nobody else holds belong to it */
     Family             owner;
     /** shares of other families */
-    final Map<Family, Long> holders = new LinkedHashMap<>();
+    final Shareholders holders   = new Shareholders();
     long               shares = 1_000_000;
-    /** shares of all other families together, and workers in average workers; -1 if they must be counted again */
-    long               heldByOthers = -1;
     double             labour       = -1;
     /** all open loans; must be set to -1 whenever one of them changes */
     long               debt         = -1;
@@ -87,14 +83,7 @@ final class Business {
 
     /** shares of the family, also if it is the owner */
     long sharesOf(Family f) {
-        if (f != owner)
-            return holders.getOrDefault(f, 0L);
-        if (heldByOthers < 0) {
-            heldByOthers = 0;
-            for (long n : holders.values())
-                heldByOthers += n;
-        }
-        return shares - heldByOthers;
+        return f == owner ? shares - holders.total() : holders.of(f);
     }
 
     /** part of the business that belongs to the family */
@@ -119,40 +108,29 @@ final class Business {
             add(to, n);
         // rescues of worthless businesses create huge numbers of shares, then a million old ones become one new one
         if (shares > MOST_SHARES) {
-            for (Family f : List.copyOf(holders.keySet()))
-                take(f, holders.get(f) - holders.get(f) / 1_000_000);
+            for (int i = holders.size() - 1; i >= 0; i--)
+                take(holders.family(i), holders.amount(i) - holders.amount(i) / 1_000_000);
             shares /= 1_000_000;
         }
     }
 
     private void add(Family f, long n) {
-        if (n > 0) {
-            holders.merge(f, n, Long::sum);
-            if (heldByOthers >= 0)
-                heldByOthers += n;
+        if (n > 0 && holders.add(f, n))
             f.holdings.add(this);
-        }
     }
 
     private void take(Family f, long n) {
-        long held = holders.getOrDefault(f, 0L), left = held - n;
-        // who gives away more than it has gives away everything
-        if (heldByOthers >= 0)
-            heldByOthers -= Math.min(held, n);
-        if (left > 0)
-            holders.put(f, left);
-        else {
-            holders.remove(f);
+        if (holders.of(f) > n)
+            holders.add(f, -n);
+        else if (holders.remove(f))
             f.holdings.remove(this);
-        }
     }
 
     /** the shares of all others become worthless */
     void cancelShares() {
-        for (Family f : holders.keySet())
-            f.holdings.remove(this);
+        for (int i = 0; i < holders.size(); i++)
+            holders.family(i).holdings.remove(this);
         holders.clear();
-        heldByOthers = -1;
     }
 
     String name() {

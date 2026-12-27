@@ -261,7 +261,7 @@ final class Finance {
         }
         e.ledger.pay(best.account, b.account, bid);
         settle(b);
-        e.payHolders(b, b.account.money(), false);
+        e.payHolders(b, b.account.money());
         b.cancelShares();
         e.setOwner(b, best);
         e.journal.add("%s is auctioned for %.0f", b.name(), bid / UNIT);
@@ -286,7 +286,7 @@ final class Finance {
         }
         e.ledger.consume(b.account, b.account.goods());
         settle(b);
-        e.payHolders(b, b.account.money(), false);
+        e.payHolders(b, b.account.money());
         b.cancelShares();
         b.owner.businesses.remove(b);
         e.businesses.remove(b);
@@ -485,6 +485,10 @@ final class Finance {
     /** families with savings buy shares from businesses that need money, from people who need money and from owners who do not want all eggs in one basket */
     void tradeShares() {
         List<Offer> offers = new ArrayList<>();
+        // no money moves before all offers are made
+        long[] freeMoney = new long[e.familyPlaces()];
+        for (Family f : e.families)
+            freeMoney[f.place] = e.free(f);
         for (Business b : e.businesses) {
             double equity = equity(b);
             boolean sound = b.profit > 0 && equity > 0 && (b.staff.size() >= p.publicFrom || !b.holders.isEmpty());
@@ -495,9 +499,11 @@ final class Finance {
                 double most  = equity * (stake - p.smallestStake);
                 if (most > 0 && equity * stake > e.wealth(b.owner) / 2)
                     offers.add(new Offer(b, b.owner, Math.min(most, p.spreadRisk * equity)));
-                for (Family f : b.holders.keySet())
-                    if (e.free(f) < 0)
-                        offers.add(new Offer(b, f, Math.min(equity * b.stake(f), -e.free(f) / UNIT)));
+                for (int i = 0; i < b.holders.size(); i++) {
+                    long free = freeMoney[b.holders.place(i)];
+                    if (free < 0)
+                        offers.add(new Offer(b, b.holders.family(i), Math.min(equity * ((double) b.holders.amount(i) / b.shares), -free / UNIT)));
+                }
             }
             b.wantsMoney = 0;
         }
@@ -554,10 +560,10 @@ final class Finance {
     void changeControl(Business b) {
         Family old = b.owner, best = old;
         long most = b.sharesOf(old);
-        for (java.util.Map.Entry<Family, Long> h : b.holders.entrySet())
-            if (h.getValue() > most && h.getKey().enterprising()) {
-                best = h.getKey();
-                most = h.getValue();
+        for (int i = 0; i < b.holders.size(); i++)
+            if (b.holders.amount(i) > most && b.holders.family(i).enterprising()) {
+                best = b.holders.family(i);
+                most = b.holders.amount(i);
             }
         if (best == old)
             return;
@@ -575,12 +581,18 @@ final class Finance {
         for (Family f : e.families)
             f.checked = checks;
         for (Business b : e.businesses) {
-            if (b.sharesOf(b.owner) < 0 || b.holders.containsKey(b.owner) || !b.owner.businesses.contains(b))
+            if (b.sharesOf(b.owner) < 0 || b.holders.of(b.owner) != 0 || !b.owner.businesses.contains(b))
                 throw new IllegalStateException(b.name() + " has wrong shares of the owner");
             shareholders += b.holders.size();
-            for (Family f : b.holders.keySet())
-                if (!f.holdings.contains(b) || f.checked != checks)
+            long sum = 0;
+            for (int i = 0; i < b.holders.size(); i++) {
+                Family f = b.holders.family(i);
+                sum += b.holders.amount(i);
+                if (f.checked != checks || f.place != b.holders.place(i) || !f.holdings.contains(b))
                     throw new IllegalStateException(b.name() + " has a shareholder who does not exist or does not know it");
+            }
+            if (sum != b.holders.total())
+                throw new IllegalStateException(b.name() + " has " + sum + " shares with others, but expects " + b.holders.total());
         }
         // every shareholder knows its shares, so families know too many if they know more than there are
         for (Family f : e.families)
