@@ -153,6 +153,8 @@ public final class PeopleParams {
     public double  bestHarvest           = 1.4;
     /** days to the farthest place; ships move every day, everything else happens once a month */
     public int     longestTravel         = 10;
+    /** traders and customers only know this many of the nearest places, and those that know them */
+    public int     neighbours            = 5;
     /** true: every place makes one luxury that no other place can make */
     public boolean luxuries              = true;
     /** number of different luxuries and the one made here, set by World; 0 if there are none */

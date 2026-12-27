@@ -54,6 +54,8 @@ You need Java 21 and Maven.
 | `follow` seed years | one business month by month, and why it hires or dismisses |
 | `world` seed years | a whole world with its trade |
 | `famines` worlds years rule | every famine in hard worlds without this rule, and what its place looked like before. Leave the rule out to see the worlds with all rules |
+| `speed` places from years | how long a month takes in a world of this size, measured after the first "from" years |
+| `region` places seed harvest | a whole neighbourhood keeps only this percentage of its harvest: who starves, and how much food arrives |
 | `compare` worlds years rule | the same worlds with and without a rule, and which differences are more than chance |
 | worlds years | stress tests for a single place: wrong prices, disasters, no loans and more |
 
@@ -64,14 +66,15 @@ All tests, which take several minutes:
 ## Known weaknesses
 
 - **Falling wages:** if wages may fall fast, prices and wages collapse and thousands starve. Wages therefore fall slowly.
-- **Speed:** one world uses one thread. The goal is a million people while a game runs, and it is far from that.
+- **Speed:** one world uses one thread. The goal is a million people while a game runs, and it is far from that:
+  220 places with 265,000 people take 1.2 seconds per month.
 - There are only food, comforts and luxuries. Nations, war and the player do not exist yet.
 
 More in [FINDINGS.md](FINDINGS.md).
 
 ## What comes next
 
-1. Traders who only know their neighbourhood, and steps of a day instead of a month
+1. Steps of a day instead of a month
 2. More kinds of goods, nations and war
 3. The player, by the same rules as everybody else
 4. A library that a game can use

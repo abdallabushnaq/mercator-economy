@@ -130,6 +130,25 @@ Six places, each with its own soil, harvest, banks and state. One or three place
   The fleet that lives on luxuries is also there when food is needed.
 - Do not decide after one result. With 6 worlds traders looked like a success, with 18 worlds the same version hardly helped.
 
+### Large worlds: people and traders know their neighbourhood
+
+Every ship compared all places and all goods, and families saved for the luxuries of all places. Now a place knows its 5 nearest places and those
+that know it. One world of each size, year 9, places as far apart as usual:
+
+| Places | People | Month before | Month now | Unemployment before | Unemployment now |
+|---|---|---|---|---|---|
+| 6 | 7,100 | 32 ms | 39 ms | 5.0% | 5.0% |
+| 24 | 28,700 | 686 ms | 140 ms | **36.6%** | 4.7% |
+| 48 | 57,500 | over 100 s for 9 years | 310 ms | ? | 4.6% |
+| 220 | 265,000 | not tried | 1,210 ms | ? | 5.5% |
+
+- Times vary with what else the computer does. With six places the results are exactly the same as before, so 32 and 39 ms are the same speed.
+- We expected only a gain in speed. The unemployment is probably from money that families kept for luxuries that hardly ever came.
+- Trade still takes about half of the time.
+- **A whole neighbourhood can lose its harvest at once**, and its traders know few others. 24 places, 3 worlds, 6 to 11 neighbours hit: with 40% of
+  a harvest nobody starves, without trade 226 to 495 do. With 20% of a harvest 934 to 2330 starve, 11 to 21% of the people there, even with trade.
+- Tools: `PeopleMain speed 24 8 1` and `PeopleMain region 24 1 40`, a 0 as last number after `region 24 1 40` switches trade off.
+
 ### Empty jobs
 
 About 29% of the jobs in ordinary workshops and 18% in luxury workshops have no worker (6 worlds, years 20 to 50). We thought that businesses
@@ -370,7 +389,7 @@ whole code base, not just packaging it. Questions to answer then:
 - **Size: the goal is 1 million sims**, if computing time allows, while the game graphics need CPU too. mercator has at least 220
   planets, so about 4500 sims each. Today one sim costs about 6 microseconds per month, so a million need about 6 seconds of one
   thread per month. In mercator a year now lasts 10 seconds, a month 0.8 seconds.
-- Traders compare all places and all goods. That does not work with 220 places, they should know their neighbourhood.
+- Traders know their neighbourhood since December 2026, but trade still takes half of the time with 220 places.
 - Work must be spread over the days, a month at once makes a game stutter.
 - How is a running economy saved and loaded?
 - Several threads: today one world uses one thread. Places are independent during a month, so each can have its own thread, and

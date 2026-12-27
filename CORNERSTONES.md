@@ -81,6 +81,11 @@ every famine and only 1 of 6 hard worlds survives.
 **Goods worth trading.** Every place makes one luxury that nobody else makes. In real life: specialties. Food alone feeds about 5 ships,
 luxuries feed 26. This fleet is there when a famine comes, and traders earn a living in normal years.
 
+**People and traders know their neighbourhood.** A place knows its 5 nearest places, and those that know it. Traders hear prices only from there,
+and families only save for luxuries from there. In real life: nobody waits for goods they never heard of. Without it a world of 24 places has
+37% unemployment instead of 5% in year 9, and trade takes most of the computing time, see FINDINGS.md, "Large worlds". With six places
+everybody knows everybody, so nothing changes there.
+
 **Ships are fast compared to hunger.** A trip takes at most 10 days, people go hungry about 9 months after a failed harvest. With trips of
 up to 100 days, 148 people per world starve in the first 20 years, and four times as many ships are needed.
 

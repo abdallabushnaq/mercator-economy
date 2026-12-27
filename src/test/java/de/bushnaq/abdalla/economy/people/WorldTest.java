@@ -64,6 +64,35 @@ class WorldTest {
     }
 
     @Test
+    void neighboursKnowEachOther() {
+        double[][] position = new java.util.Random(1).doubles(80).boxed().collect(java.util.stream.Collectors.collectingAndThen(java.util.stream.Collectors.toList(),
+                x -> IntStream.range(0, 40).mapToObj(i -> new double[]{x.get(2 * i), x.get(2 * i + 1)}).toArray(double[][]::new)));
+        int[][]    known    = World.neighbourhoods(position, 5);
+        for (int i = 0; i < 40; i++) {
+            assertTrue(known[i].length >= 6 && known[i].length < 20, "place " + i + " knows " + known[i].length);
+            assertTrue(java.util.Arrays.binarySearch(known[i], i) >= 0);
+            for (int k : known[i])
+                assertTrue(java.util.Arrays.binarySearch(known[k], i) >= 0, i + " knows " + k);
+        }
+        // in a small world everybody knows everybody
+        for (int[] all : World.neighbourhoods(java.util.Arrays.copyOf(position, 6), 5))
+            assertArrayEquals(new int[]{0, 1, 2, 3, 4, 5}, all);
+    }
+
+    /** once, families saved for luxuries of all places, and a third of the people in a world of 24 places had no work */
+    @Test
+    void largeWorldsWorkLikeSmallOnes() {
+        SpeedWatch w = SpeedWatch.of(24, 1, 8, 1, p -> {});
+        assertTrue(w.unemployment() < 0.09 && w.luxuriesPerPerson() > 0.1 && w.ships() > 80, w.toString());
+    }
+
+    @Test
+    void foodReachesARegionWithoutHarvest() {
+        List<RegionalFamine> r = IntStream.range(0, 2).parallel().mapToObj(i -> RegionalFamine.of(18, 1, 12, 0.4, p -> p.trade = i == 0)).toList();
+        assertTrue(r.get(0).imported() > 0 && r.get(0).starved() < r.get(1).starved() / 2, r.toString());
+    }
+
+    @Test
     void marketWatchFindsEverySeller() {
         World w = new World(p -> {}, 1);
         for (int m = 0; m < 60; m++)

@@ -1,0 +1,41 @@
+package de.bushnaq.abdalla.economy.people;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Consumer;
+
+/** How long a month takes in worlds of different size, and how much of it is trade. Places keep their usual distance, so larger worlds are wider. */
+record SpeedWatch(int places, int people, int ships, double millisPerMonth, double tradeMillis, double microsPerPerson, double unemployment, int starved, double luxuriesPerPerson) {
+    /** more places on a larger map, neighbours are as far away as usual */
+    static Consumer<PeopleParams> size(int places) {
+        return p -> {
+            p.places        = places;
+            p.longestTravel = (int) Math.round(p.longestTravel * Math.sqrt(places / 6.0));
+        };
+    }
+
+    /** the years before "from" are not measured, there are few ships at the start */
+    static SpeedWatch of(int places, int seed, int from, int years, Consumer<PeopleParams> setup) {
+        World w       = new World(size(places).andThen(setup), seed);
+        int   starved = 0, n = years * 12;
+        for (int m = 0; m < from * 12; m++)
+            starved += w.advanceMonth().stream().mapToInt(PeopleStats::starved).sum();
+        long   start = System.nanoTime(), trade = w.tradeNanos;
+        double persons = 0, jobless = 0, luxuries = 0;
+        for (int m = 0; m < n; m++) {
+            List<PeopleStats> stats = w.advanceMonth();
+            starved += stats.stream().mapToInt(PeopleStats::starved).sum();
+            persons += stats.stream().mapToInt(PeopleStats::people).sum();
+            jobless += stats.stream().mapToDouble(PeopleStats::unemployment).average().orElse(0) / n;
+            luxuries += w.luxuriesMoved;
+        }
+        double nanos = System.nanoTime() - start;
+        return new SpeedWatch(places, w.places.stream().mapToInt(e -> e.people.size()).sum(), w.ships(), nanos / n / 1e6, (w.tradeNanos - trade) / 1e6 / n, nanos / 1e3 / persons, jobless, starved, luxuries / persons);
+    }
+
+    @Override
+    public String toString() {
+        return String.format(Locale.ROOT, "%4d places %7d people %5d ships | month %8.1f ms, trade %8.1f ms (%2.0f%%), %6.2f us per person | jobless %4.1f%%, starved %d, luxuries from ships per person and month %.3f", places, people, ships, millisPerMonth, tradeMillis,
+                100 * tradeMillis / millisPerMonth, microsPerPerson, 100 * unemployment, starved, luxuriesPerPerson);
+    }
+}

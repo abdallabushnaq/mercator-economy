@@ -46,7 +46,7 @@ final class Trader {
 
     /** for this month and the longest trip to a seller and a buyer */
     private double wages() {
-        return (1 + 2 * home.p.longestTravel / (double) World.DAYS) * business.wage * business.labour();
+        return (1 + 2 * home.world.reach(at) / (double) World.DAYS) * business.wage * business.labour();
     }
 
     /** money for cargo, the crew and the bank must still be paid on the way */

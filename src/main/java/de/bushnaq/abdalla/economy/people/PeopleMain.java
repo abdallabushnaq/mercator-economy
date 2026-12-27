@@ -280,6 +280,20 @@ public final class PeopleMain {
             WorldStress.main(WorldStress.WITHOUT, number(args, 1, 6), number(args, 2, 80), args.length > 3 ? args[3] : "");
             return;
         }
+        // number of places, years before measuring, years to measure
+        if (args.length > 0 && args[0].equals("speed")) {
+            System.out.println(SpeedWatch.of(number(args, 1, 24), 1, number(args, 2, 10), number(args, 3, 2), p -> {}));
+            return;
+        }
+        // number of places, seed, harvest in percent, known neighbours (0: no trade)
+        if (args.length > 0 && args[0].equals("region")) {
+            int neighbours = number(args, 4, 5);
+            System.out.println(RegionalFamine.of(number(args, 1, 24), number(args, 2, 1), 12, number(args, 3, 50) / 100.0, p -> {
+                p.trade      = neighbours > 0;
+                p.neighbours = neighbours > 0 ? neighbours : p.neighbours;
+            }));
+            return;
+        }
         if (args.length > 0 && args[0].equals("market")) {
             market(number(args, 1, 1), number(args, 2, 0), args.length > 3 ? args[3] : "luxury", number(args, 4, 20), number(args, 5, 2));
             return;
