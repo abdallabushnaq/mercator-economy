@@ -194,6 +194,7 @@ final class WorldStress {
             without("luxuries", p -> p.luxuries = false), //
             without("ships with many sellers", p -> p.manySuppliers = false), //
             without("fast ships (100 days)", p -> p.longestTravel = 100), //
+            without("own days", p -> p.ownDays = false), //
             without("different skills", p -> p.skillSpread = 0), //
             without("fields that stay", p -> p.fieldsStay = false), //
             without("harvest in the price", p -> p.harvestInPrice = false), //

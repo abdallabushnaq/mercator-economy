@@ -370,35 +370,4 @@ Lessons about debugging:
 
 ## 9. Next steps
 
-1. Real luxuries and machines.
-2. Several places and traders (started, class `World`). Traders should live on goods that a place cannot make itself,
-   so every place needs specialties and there must be many more goods. Food trade is only for a famine.
-   The number of traders adapts: who earns nothing gives up and looks for other work.
-3. Nations, weapons and war.
-4. The player.
-
-### Later: a library for game developers
-
-Once the simulation is reasonably stable, it becomes a library that a developer can base a game on. This means rethinking the
-whole code base, not just packaging it. Questions to answer then:
-
-- What does a game see and what may it change? Today nearly everything is package-private and made for our own experiments.
-- How does a player act? By the same rules as every sim: buy, sell, found, own shares, trade.
-- How does a game define its own goods, places and professions? Today farm, workshop, luxury and trader are built into the code.
-- How fast must one step be, and can it run beside the game without stopping it? A month is calculated at once, a game needs small steps.
-- **Size: the goal is 1 million sims**, if computing time allows, while the game graphics need CPU too. mercator has at least 220
-  planets, so about 4500 sims each. Today one sim costs about 6 microseconds per month, so a million need about 6 seconds of one
-  thread per month. In mercator a year now lasts 10 seconds, a month 0.8 seconds.
-- Traders know their neighbourhood since December 2026, but trade still takes half of the time with 220 places.
-- Work must be spread over the days, a month at once makes a game stutter.
-- How is a running economy saved and loaded?
-- Several threads: today one world uses one thread. Places are independent during a month, so each can have its own thread, and
-  ships trade afterwards on one. Results must stay identical. To fix first: new ships are added to a shared list during the month.
-- Speed: first compact lists of numbers instead of objects scattered in memory, then threads, then vector instructions. Those suit
-  ageing, hunger and wages, but not shopping or looking for work, where each decision depends on the one before.
-- The GPU is an idea for much later. It wants thousands of sims to decide at the same moment, but ours act one after another, because the
-  last bread can only be sold once. It would need different markets, and the game graphics already use the GPU. Compact lists help both.
-- Settling in: let a world run before the game starts. Unemployment is 20 to 30% in the first ten years and about level after that,
-  so 20 to 30 years are enough for that. Either calculated for every new game, or shipped as saved worlds.
-  The events of these years are the history of the world, which a game can tell.
-- Our experiments, debug tools and old models should be separate from the library.
+They have their own document: [NEXT-STEPS.md](NEXT-STEPS.md).

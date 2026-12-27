@@ -7,6 +7,7 @@ nobody controls the prices. It is meant as a base for games, first for [mercator
 
 - [CORNERSTONES.md](CORNERSTONES.md): why every rule exists, and which ones we removed again
 - [FINDINGS.md](FINDINGS.md): what we learned, what does not work, and what is still weak
+- [NEXT-STEPS.md](NEXT-STEPS.md): what we could do next, with designs
 
 ## What it can do
 
@@ -67,17 +68,15 @@ All tests, which take several minutes:
 
 - **Falling wages:** if wages may fall fast, prices and wages collapse and thousands starve. Wages therefore fall slowly.
 - **Speed:** one world uses one thread. The goal is a million people while a game runs, and it is far from that:
-  220 places with 265,000 people take 1.2 seconds per month.
+  220 places with 265,000 people take about 1 second per month, spread over 30 days.
 - There are only food, comforts and luxuries. Nations, war and the player do not exist yet.
 
 More in [FINDINGS.md](FINDINGS.md).
 
 ## What comes next
 
-1. Steps of a day instead of a month
-2. More kinds of goods, nations and war
-3. The player, by the same rules as everybody else
-4. A library that a game can use
+Machines, illness and medicine, nations and war, the player, and a library that a game can use. The list with designs is in
+[NEXT-STEPS.md](NEXT-STEPS.md), nothing is decided yet.
 
 ## The first model
 

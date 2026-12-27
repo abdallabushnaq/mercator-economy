@@ -92,6 +92,38 @@ class WorldTest {
         assertTrue(r.get(0).imported() > 0 && r.get(0).starved() < r.get(1).starved() / 2, r.toString());
     }
 
+    /** a game calculates days, our experiments months */
+    @Test
+    void thirtyDaysAreAMonth() {
+        World days = new World(p -> {}, 1), months = new World(p -> {}, 1);
+        for (int m = 0; m < 60; m++) {
+            for (int d = 0; d < World.DAYS; d++)
+                days.advanceDay();
+            months.advanceMonth();
+        }
+        // the rest of a month that a game has begun
+        for (int d = 0; d < 12; d++)
+            days.advanceDay();
+        assertEquals(months.advanceMonth(), days.advanceMonth());
+    }
+
+    @Test
+    void placesTakeTurns() {
+        World w     = new World(p -> {}, 1);
+        int[] month = new int[6];
+        for (int d = 0; d < 2 * World.DAYS; d++) {
+            w.advanceDay();
+            int busy = 0;
+            for (PeopleEconomy e : w.places)
+                if (e.journal().month() > month[e.place]) {
+                    month[e.place]++;
+                    busy++;
+                }
+            assertTrue(busy <= 1, busy + " places on day " + d);
+        }
+        assertArrayEquals(new int[]{2, 2, 2, 2, 2, 2}, month);
+    }
+
     @Test
     void marketWatchFindsEverySeller() {
         World w = new World(p -> {}, 1);

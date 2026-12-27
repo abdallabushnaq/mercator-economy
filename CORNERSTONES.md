@@ -86,6 +86,11 @@ and families only save for luxuries from there. In real life: nobody waits for g
 37% unemployment instead of 5% in year 9, and trade takes most of the computing time, see FINDINGS.md, "Large worlds". With six places
 everybody knows everybody, so nothing changes there.
 
+**Every place has its own day of the month** for wages, shopping and accounts, and ships sail and trade every day. In real life: not everybody is
+paid on the same day. It is not needed for stability, but a game would stutter if all places were calculated at once: with 220 places the longest
+day takes 35 ms instead of 461. 24 worlds each, 80 years: starvation and the number of people do not change by more than chance, and unemployment
+is 6.5% instead of 6.3% in the mild round and the same in the hard round. The richest 1% own 1.2 points less in the mild round, we do not know why.
+
 **Ships are fast compared to hunger.** A trip takes at most 10 days, people go hungry about 9 months after a failed harvest. With trips of
 up to 100 days, 148 people per world starve in the first 20 years, and four times as many ships are needed.
 
