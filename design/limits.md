@@ -49,12 +49,12 @@ next day. `payDays`: on how many days of the month places are paid and go shoppi
 
 | 1 million people at the start, year 30, 32 threads | One month | 1000 years |
 |---|---|---|
-| Today | 0.30 s | 50 minutes |
-| Ships at once | 0.31 to 0.33 s | 52 to 54 minutes |
-| Ships at once, 5 pay days instead of 30 | 0.24 to 0.25 s | 39 to 41 minutes |
-| Ships at once, 2 pay days (stability not tested) | 0.22 s | 37 minutes |
+| Today | 0.30 s | 60 minutes |
+| Ships at once | 0.31 to 0.33 s | 62 to 65 minutes |
+| Ships at once, 5 pay days instead of 30 | 0.24 to 0.25 s | 47 to 49 minutes |
+| Ships at once, 2 pay days (stability not tested) | 0.22 s | 45 minutes |
 
-The hours in FINDINGS.md are rounded up. Nearly all of the gain comes from fewer pay days, because more places can be calculated on the same day.
+Nearly all of the gain comes from fewer pay days, because more places can be calculated on the same day.
 
 **Stable?** 72 mild and 72 hard worlds over 80 years with ships at once and 5 pay days: no place dies out, nobody starves in the mild round, starvation in the hard one
 does not change by more than chance, unemployment and the worst year stay within the limits set in gpu.md. There are 7% more ships. Money is compared every month, and
@@ -78,7 +78,7 @@ Found because the busiest port took so long. **Both are in the version on main a
 | | One month | 1000 years |
 |---|---|---|
 | Now (measured month) | 0.30 s | 1 hour |
-| Ships at once and 5 pay days (measured month) | 0.25 s | 40 minutes |
+| Ships at once and 5 pay days (measured month) | 0.25 s | 49 minutes |
 | Everything as good as shopping in experiment 1 (extrapolated, not shown) | about 0.09 s | about 20 minutes |
 
 The second line needs both: **flat arrays for all steps, and ports that do not wait for each other**, so all ships of a day decide on the prices of that morning.
