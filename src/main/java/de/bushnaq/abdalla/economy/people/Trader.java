@@ -30,6 +30,10 @@ final class Trader {
         at            = to = home;
     }
 
+    /** what it wants to buy where it is going, 0 if it has cargo or has arrived */
+    long                wants;
+    int                 wantsGood;
+
     /** units it can load */
     double capacity() {
         return home.p.cargoPerCrew * Math.min(business.labour(), business.buildings);

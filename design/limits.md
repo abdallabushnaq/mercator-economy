@@ -70,8 +70,27 @@ Found because the busiest port took so long. **Both are in the version on main a
 1. **Ships sail without cargo.** They plan a trip if the margin is above zero, but refuse to load below 5%. 71% of the ships that wanted to load left empty (6 places,
    years 20 to 25), 80% with 100 places. Switch `onlyWithCargo`: they only plan trips they would load for, and none leaves empty. 72 worlds: unemployment
    6.0 instead of 6.4% in the mild round, 8% more ships there, nothing gets worse by more than small amounts.
-2. **Ships travel in herds (not fixed).** Around 100 empty ships hear of the same cheap goods and all go there. A few get something, the others go on together. The
-   simulation counts cargo that is on its way, but not empty ships on their way to buy. This only shows with 400 places, not with 100.
+2. **Ships travel in herds.** Around 100 empty ships hear of the same cheap goods and all go there. A few get something, the others go on together. The
+   simulation counted cargo that is on its way, but not empty ships on their way to buy. It only showed with 400 places, not with 100. Switch `knowBuyers`: a ship
+   that sails off to buy tells what and how much, and others subtract that from the goods on offer.
+
+**With both fixed,** 72 worlds each over 80 years, today's ships or ships at once with 5 pay days:
+
+| | Mild: today | Fixed | Fixed, at once | Hard: today | Fixed | Fixed, at once |
+|---|---|---|---|---|---|---|
+| Starved per world | 0 | 0 | 0 | 11.5 | **0** | 9.1 |
+| Worlds with more than 10 starved | 0 | 0 | 0 | 7 | **0** | 6 |
+| Unemployment | 6.4% | 6.2% | 6.2% | 7.0% | 7.1% | 7.2% |
+| Unemployment, worst year | 13.6% | 13.9% | 13.9% | 24.1% | 25.3% | 25.8% |
+| Ships | 26.9 | 24.2 | 24.9 | 25.5 | 22.2 | 23.2 |
+| Bankrupt businesses | 239 | 270 | 267 | 110 | 121 | 117 |
+
+- Fewer ships do the same work, and with today's ships nobody starves any more in 72 hard worlds. That is more than chance.
+- With ships at once and 5 pay days that advantage is lost, starvation is as rare as today. We do not know which of the two is the reason.
+- About 10% more businesses go bankrupt.
+- 400 places, first 32 years: nobody starved with either, before 22 and 26. That is one world each.
+- **Speed:** deciding takes 28 ms a month, before 74 to 110 in similar measurements. But the whole month did not get faster in the speed test: 0.25 s with ships at once,
+  0.31 s with today's ships. The rest of trade is selling (34 ms), publishing prices (24 ms), closing markets (10 ms) and what one thread does alone.
 
 ## What follows
 
@@ -89,6 +108,6 @@ same time, a GPU needs many thousands of independent tasks.
 
 ## Steps
 
-1. Ships know how many others are on their way to buy the same goods. Then measure again, the overcrowded ports should disappear.
+1. Decide which rules of trade become normal, see above.
 2. People, families and businesses as flat arrays in the program, step by step, always compared with the old one to the last coin. Shopping showed half the computing time.
 3. Then queues inside a place, first on the CPU. After that a GPU is only a translation.

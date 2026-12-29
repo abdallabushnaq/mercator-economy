@@ -131,6 +131,7 @@ class WorldTest {
             World w = new World(SpeedWatch.size(40).andThen(p -> {
                 p.shipsAtOnce = true;
                 p.onlyWithCargo = true;
+                p.knowBuyers  = true;
                 p.payDays     = 5;
                 p.threads     = threads;
             }), 3);
