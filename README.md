@@ -69,8 +69,8 @@ All tests, which take several minutes:
 ## Known weaknesses
 
 - **Falling wages:** if wages may fall fast, prices and wages collapse and thousands starve. Wages therefore fall slowly.
-- **Speed:** a world that starts with a million people needs about half a second per month in year 30, on 16 threads. 1000 years would
-  take 1.6 hours or more. The goal is 1 hour.
+- **Speed:** a world that starts with a million people needs about 0.3 seconds per month in year 30, on 16 threads. 1000 years would take about
+  an hour, but nobody has run them yet.
 - There are only food, comforts and luxuries. Nations, war and the player do not exist yet.
 
 More in [FINDINGS.md](FINDINGS.md).

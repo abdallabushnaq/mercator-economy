@@ -8,7 +8,10 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ForkJoinPool;
+import java.util.concurrent.atomic.AtomicIntegerArray;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
@@ -52,7 +55,9 @@ public final class World {
     private final List<List<Trader>> fleet = new ArrayList<>(), newShips = new ArrayList<>();
     /** ships that are in port today and can trade */
     private final List<List<Trader>> arrivals = new ArrayList<>();
-    private final List<List<PeopleEconomy>> distant;
+    /** all places in the order of their turns, and for every place those it has to wait for and those that wait for it */
+    private final List<PeopleEconomy> inTurn;
+    private final int[][]            before, after;
     /** what was sold in every place today: food, comforts, luxuries */
     private final double[][]         moved;
     /** every place has its own chance, so it does not matter which one trades first */
@@ -108,7 +113,11 @@ public final class World {
             fleet.add(new ArrayList<>());
             newShips.add(new ArrayList<>());
         }
-        distant      = distantGroups(known).stream().map(g -> g.stream().map(places::get).toList()).toList();
+        // places that can trade at the same time follow each other, so there is always enough to do
+        List<Integer> turns = distantGroups(known).stream().flatMap(List::stream).toList();
+        inTurn       = turns.stream().map(places::get).toList();
+        before       = earlier(known, turns);
+        after        = IntStream.range(0, p.places).mapToObj(i -> turns.stream().mapToInt(k -> k).filter(k -> IntStream.of(before[k]).anyMatch(b -> b == i)).toArray()).toArray(int[][]::new);
         moved        = new double[p.places][Trader.LUXURY + 1];
         portRandom   = IntStream.range(0, p.places).mapToObj(i -> new Random(seed * 1_000_003 + i)).toArray(Random[]::new);
         shipYield    = new double[p.places];
@@ -318,16 +327,67 @@ public final class World {
 
     /**
      * Places that know no common place can trade at the same time, because a ship only changes places that are known in its port.
-     * Always in the same groups, so the results do not depend on the number of threads.
+     * The others take turns, always in the same order, so the results do not depend on the number of threads. A place starts as soon as
+     * those before it are done, nobody waits for the whole world.
      */
     private void forDistantPlaces(Predicate<PeopleEconomy> which, Consumer<PeopleEconomy> action) {
-        for (List<PeopleEconomy> group : distant) {
-            List<PeopleEconomy> busy = group.stream().filter(which).toList();
-            if (pool == null || busy.size() < 2)
-                busy.forEach(action);
-            else
-                pool.submit(() -> busy.parallelStream().forEach(action)).join();
+        List<PeopleEconomy> busy = inTurn.stream().filter(which).toList();
+        if (pool == null || busy.size() < 2) {
+            busy.forEach(action);
+            return;
         }
+        boolean[] takesPart = new boolean[places.size()];
+        for (PeopleEconomy e : busy)
+            takesPart[e.place] = true;
+        AtomicIntegerArray          waitsFor = new AtomicIntegerArray(places.size());
+        List<PeopleEconomy>         first    = new ArrayList<>();
+        CountDownLatch              open     = new CountDownLatch(busy.size());
+        AtomicReference<Throwable>  error    = new AtomicReference<>();
+        for (PeopleEconomy e : busy) {
+            int n = 0;
+            for (int k : before[e.place])
+                if (takesPart[k])
+                    n++;
+            waitsFor.set(e.place, n);
+            if (n == 0)
+                first.add(e);
+        }
+        for (PeopleEconomy e : first)
+            pool.execute(() -> takeTurn(e, action, takesPart, waitsFor, open, error));
+        try {
+            open.await();
+        } catch (InterruptedException x) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(x);
+        }
+        if (error.get() != null)
+            throw new IllegalStateException(error.get().getMessage(), error.get());
+    }
+
+    private void takeTurn(PeopleEconomy e, Consumer<PeopleEconomy> action, boolean[] takesPart, AtomicIntegerArray waitsFor, CountDownLatch open, AtomicReference<Throwable> error) {
+        try {
+            // after an error the others only finish waiting
+            if (error.get() == null)
+                action.accept(e);
+        } catch (Throwable x) {
+            error.compareAndSet(null, x);
+        }
+        for (int k : after[e.place])
+            if (takesPart[k] && waitsFor.decrementAndGet(k) == 0)
+                pool.execute(() -> takeTurn(places.get(k), action, takesPart, waitsFor, open, error));
+        open.countDown();
+    }
+
+    /** for every place those that know a common place and have their turn earlier */
+    static int[][] earlier(int[][] known, List<Integer> inTurn) {
+        int[][] earlier = new int[known.length][];
+        for (int i = 0; i < inTurn.size(); i++) {
+            boolean[] mine = new boolean[known.length];
+            for (int k : known[inTurn.get(i)])
+                mine[k] = true;
+            earlier[inTurn.get(i)] = inTurn.subList(0, i).stream().mapToInt(k -> k).filter(k -> overlaps(mine, known[k])).toArray();
+        }
+        return earlier;
     }
 
     /** groups of places that have no neighbour in common */

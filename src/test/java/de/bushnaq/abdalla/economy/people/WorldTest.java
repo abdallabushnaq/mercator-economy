@@ -142,6 +142,17 @@ class WorldTest {
             }
         }
         assertEquals(200, all);
+        // who shares a neighbour with somebody takes turns, exactly one of both waits
+        List<Integer> turns  = World.distantGroups(known).stream().flatMap(List::stream).toList();
+        int[][]       before = World.earlier(known, turns);
+        for (int a = 0; a < 200; a++)
+            for (int b = 0; b < a; b++) {
+                int     x      = a, y = b;
+                boolean common = IntStream.of(known[a]).anyMatch(k -> IntStream.of(known[y]).anyMatch(m -> m == k));
+                boolean waits  = IntStream.of(before[a]).anyMatch(k -> k == y), other = IntStream.of(before[b]).anyMatch(k -> k == x);
+                assertEquals(common, waits ^ other, a + " and " + b);
+                assertFalse(waits && other);
+            }
     }
 
     @Test

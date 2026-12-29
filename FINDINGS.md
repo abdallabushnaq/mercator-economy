@@ -361,22 +361,31 @@ Lessons about debugging:
 
 ### How we made it faster (December 2026)
 
-Found with Java Flight Recorder. 400 places, 1 million people at the start, 16 threads:
+Found with Java Flight Recorder. Measured with 400 places, 1 million people at the start (1.4 million in year 30), on a Ryzen 9 3950X with 16 cores. The hours are calculated from the
+month in year 30, no full run was made yet.
 
-| | One month |
-|---|---|
-| Year 6, waste removed, places on several threads | 0.75 s |
-| Year 6, ships on several threads too | 0.33 s |
-| Year 30, 1.4 million people | 0.72 to 1.24 s, three runs of slightly different versions |
-| Year 30, shareholders in small tables | 0.48 s, measured right after the 0.72 s |
+| Year 30 | One month | 1000 years |
+|---|---|---|
+| Original version, 1 thread (one run of over an hour, other programs not watched) | 21.6 s | 3 days |
+| Shareholders in small tables, 1 thread | 3.1 s | 10 hours |
+| The same, 16 threads | 0.38 to 0.39 s | 1.3 hours |
+| Ports do not wait for whole groups, 16 threads | 0.30 to 0.31 s | 1.0 hour |
+| The same, 24 and 32 threads | 0.29 s | 1.0 hour |
 
 - **Places far enough apart trade at the same time.** A ship only changes places known in its port, so ports without a common neighbour cannot
   disturb each other. The history is the same with any number of threads, a test checks it.
-- **Do not calculate from young worlds.** Year 6 promised 66 minutes for 1000 years, year 30 said 2.4 to 4 hours. With the tables it is 1.6 hours.
-- **Shares were the slowest part of an old world.** Now trade is, with 57% of a month. One family has 15 shareholdings in year 10 and 29 in year 50 (6 places), and it still grows.
-- **Is it the same economy?** 24 mild and 24 hard worlds over 80 years, old and new version. Mild: no difference beyond chance. Hard: one of about 40 values
-  is, empty jobs 31.2% instead of 30.6%. Starved 15 instead of 1.4 per world, but +-14, so that is open. Hungry months in a normal world: 1 of 192
-  worlds, before none.
+- **Do not calculate from small or young worlds.** We first estimated 12 to 21 hours for the original, it was 3 days: it needed 7.9 µs per person and month with
+  25 places and 15.4 with 400. Year 6 promised 66 minutes when year 30 needed more than twice as much.
+- **Measure when the computer is quiet, and watch it.** Nearly the same version gave 0.48 to 1.24 s while other programs ran, and 0.38 to 0.39 s without them.
+- **A gain at 100 places can be a loss at 400.** Ships that only ask families who may still buy were 25% faster with 100 places and 4% slower with 400. They also
+  brought 1.3 more ships per mild world (72 worlds, more than chance). Thrown away.
+- **Do not wait for the slowest.** Ports traded in 13 groups, one after the other, and 16 threads did the work of 6. Now a port starts as soon as the
+  neighbours before it are done.
+- **Shares were the slowest part of an old world.** Now trade is, with half of a month. One family has 15 shareholdings in year 10 and 29 in year 50
+  (6 places), and it still grows.
+- **Is it the same economy?** 72 mild and 72 hard worlds over 80 years, original and current rules. Ships: 26.4 and 26.9 mild, 24.9 and 25.5 hard, no more than chance. Starved
+  in hard worlds: 3.5 and 11.5, and 4 and 7 of 72 worlds with more than 10. Between the versions with and without ports on threads it is 2.6 and 11.5, +-6.4,
+  so an effect is not ruled out. A few big famines decide the average.
 - **One test had only passed by luck.** Reused fields were tested with one seed, and 46 of 60 other seeds failed even in the old version.
   It uses the average of 8 now.
 - **Small tables instead of maps:** every business keeps its shareholders in three short arrays (`Shareholders`), and sums per family are made in arrays
