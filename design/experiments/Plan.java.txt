@@ -1,0 +1,25 @@
+package de.bushnaq.abdalla.economy.people;
+import java.util.*;
+class Plan {
+  static long[][][] rec; static int[][] known; static int[] turns; static int P;
+  record Task(int phase, int day, int place, long time) {}
+  /** list scheduling: every task waits for the last one before it that touched one of its places. window: days without a common stop */
+  static double run(int workers, int window, boolean phases, double faster) {
+    double total = 0; int days = rec[0].length;
+    for (int d0 = 0; d0 < days; d0 += window) {
+      if (!phases) { total += part(workers, d0, Math.min(days, d0 + window), 0, 2, faster); continue; }
+      for (int d = d0; d < Math.min(days, d0 + window); d++) for (int ph = 0; ph < 3; ph++) total += part(workers, d, d + 1, ph, ph, faster); }
+    return total / 1e6 / (days / 30.0); }
+  static double part(int workers, int d0, int d1, int ph0, int ph1, double faster) {
+    List<Task> t = new ArrayList<>(); List<List<Integer>> next = new ArrayList<>(); List<Integer> waits = new ArrayList<>(); int[] last = new int[P]; Arrays.fill(last, -1);
+    for (int d = d0; d < d1; d++) for (int ph = ph0; ph <= ph1; ph++) for (int k : turns) { long time = rec[ph][d][k]; if (time == 0) continue; int id = t.size(); t.add(new Task(ph, d, k, time)); next.add(new ArrayList<>()); Set<Integer> before = new HashSet<>();
+        for (int q : ph == 0 ? new int[]{k} : known[k]) { if (last[q] >= 0) before.add(last[q]); last[q] = id; } if (ph != 0) { if (last[k] >= 0 && last[k] != id) before.add(last[k]); last[k] = id; }
+        waits.add(before.size()); for (int b : before) next.get(b).add(id); }
+    PriorityQueue<Integer> ready = new PriorityQueue<>(); PriorityQueue<double[]> busy = new PriorityQueue<>(Comparator.comparingDouble(x -> x[0])); int[] w = waits.stream().mapToInt(x -> x).toArray(); for (int i = 0; i < w.length; i++) if (w[i] == 0) ready.add(i);
+    double now = 0; while (!ready.isEmpty() || !busy.isEmpty()) { while (!ready.isEmpty() && busy.size() < workers) { int i = ready.poll(); busy.add(new double[]{now + t.get(i).time / faster, i}); } double[] x = busy.poll(); now = x[0]; for (int n : next.get((int) x[1])) if (--w[n] == 0) ready.add(n); }
+    return now; }
+  public static void main(String[] a) { P = 400; World w = new World(SpeedWatch.size(P, 2500).andThen(p -> p.threads = 16), 1); for (int m = 0; m < 360; m++) w.advanceMonth();
+    known = w.known(); turns = w.turns(); World.at = 0; World.rec = new long[3][361][P]; long t = System.nanoTime(); for (int m = 0; m < 12; m++) w.advanceMonth(); double real = (System.nanoTime() - t) / 12e6;
+    rec = new long[3][][]; for (int i = 0; i < 3; i++) rec[i] = Arrays.copyOf(World.rec[i], 360); double[] sum = new double[3]; for (int i = 0; i < 3; i++) for (long[] d : rec[i]) for (long x : d) sum[i] += x / 12e6;
+    System.out.printf("real month %.0f ms. Work: places %.0f, ports %.0f, prices %.0f ms. Places known: %.1f on average%n", real, sum[0], sum[1], sum[2], Arrays.stream(known).mapToInt(k -> k.length).average().orElse(0));
+    for (int n : new int[]{16, 32, 1000}) System.out.printf("%4d workers: stops as today %.0f ms, stop once a day %.0f, once a month %.0f, once a year %.0f%n", n, run(n, 1, true, 1), run(n, 1, false, 1), run(n, 30, false, 1), run(n, 360, false, 1)); System.exit(0); } }

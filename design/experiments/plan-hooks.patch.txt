@@ -1,0 +1,54 @@
+--- /dev/fd/63	2026-12-29 15:08:52.000000000 +0100
++++ /c/Users/abdal/AppData/Local/Temp/claude/s/255920147599/scratchpad/Gsrc/de/bushnaq/abdalla/economy/people/World.java	2026-12-29 15:06:25.850962800 +0100
+@@ -249,7 +249,9 @@
+                 for (PeopleEconomy e : places)
+                     if (monthDay(e) == next)
+                         luxuryPrices(e);
++            phase = 2;
+             forDistantPlaces(e -> monthDay(e) == next, this::watchPrices);
++            at++;
+         }
+         tradeNanos += System.nanoTime() - start;
+         day = (day + 1) % DAYS;
+@@ -259,7 +261,10 @@
+ 
+     /** several places can do this at the same time, so it must not change anything outside of this place */
+     private void advanceMonth(PeopleEconomy e) {
++        long q = System.nanoTime();
+         latest[e.place] = e.advanceMonth();
++        if (rec != null)
++            rec[0][at][e.place] = System.nanoTime() - q;
+     }
+ 
+     /** day of the month on which people of a place are paid and go shopping; spread evenly, so no day has much more to calculate */
+@@ -276,6 +281,9 @@
+         Arrays.fill(demands[place], null);
+     }
+ 
++    static long[][][] rec; static int at, phase;
++    int[][] known() { return known; }
++    int[] turns() { return inTurn.stream().mapToInt(e -> e.place).toArray(); }
+     int ships() {
+         return traders.size();
+     }
+@@ -309,6 +317,7 @@
+                 quit(t);
+             else
+                 arrivals.get(t.to.place).add(t);
++        phase = 1;
+         forDistantPlaces(e -> !arrivals.get(e.place).isEmpty(), e -> {
+             for (Trader t : arrivals.get(e.place))
+                 inPort(t);
+@@ -368,7 +377,12 @@
+         try {
+             // after an error the others only finish waiting
+             if (error.get() == null)
++            {
++                long q = System.nanoTime();
+                 action.accept(e);
++                if (rec != null)
++                    rec[phase][at][e.place] = System.nanoTime() - q;
++            }
+         } catch (Throwable x) {
+             error.compareAndSet(null, x);
+         }

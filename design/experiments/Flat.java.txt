@@ -1,0 +1,102 @@
+package de.bushnaq.abdalla.economy.people;
+import java.util.*;
+/** shopping of one place on flat arrays, the same rules and the same chance as PeopleEconomy.shop */
+final class Flat {
+    static final double UNIT = de.bushnaq.abdalla.economy.Ledger.UNIT;
+    static final class Rnd { long seed; int next(int bits) { seed = (seed * 0x5DEECE66DL + 0xBL) & ((1L << 48) - 1); return (int) (seed >>> (48 - bits)); }
+        int nextInt(int bound) { int r = next(31), m = bound - 1; if ((bound & m) == 0) return (int) ((bound * (long) r) >> 31); for (int u = r; u - (r = u % bound) + m < 0; u = next(31)); return r; }
+        double nextDouble() { return (((long) next(26) << 27) + next(27)) * 0x1.0p-53; } }
+    PeopleParams p; int nF, nP, nB, K; Rnd rnd = new Rnd(); double foodPrice, savingGoal; long state;
+    // families
+    long[] money, goods; double[] income, need, wishes; int[] farm, first; boolean[] ent, farmer;
+    // people in the order of their families
+    int[] months, boss, relFirst, rel; boolean[] entP; double[] app;
+    // businesses
+    double[] price, demand, missed, bIncome, pull; long[] bMoney, bGoods; int[] farms, shops, lux;
+    double spentOnFood, foodBought, comforts, spentComforts, aidPaid; int aided;
+    int[] queue, tmp, byPrice, vis = new int[8]; int firstFarm;
+
+    static Flat of(PeopleEconomy e, long seed) {
+        Flat x = new Flat(); x.p = e.p; x.rnd.seed = seed; x.nF = e.families.size(); x.nB = e.businesses.size(); x.K = e.p.luxuryKinds; x.foodPrice = e.foodPrice; x.savingGoal = e.finance.savingGoal(); x.state = e.state.money();
+        IdentityHashMap<Business, Integer> bi = new IdentityHashMap<>(); for (Business b : e.businesses) bi.put(b, bi.size());
+        IdentityHashMap<Family, Integer> fi = new IdentityHashMap<>(); for (Family f : e.families) { fi.put(f, fi.size()); x.nP += f.members.size(); }
+        int nF = x.nF, nB = x.nB, nP = x.nP; x.money = new long[nF]; x.goods = new long[nF]; x.income = new double[nF]; x.need = new double[nF]; x.wishes = new double[nF * x.K]; x.farm = new int[nF]; x.first = new int[nF + 1]; x.ent = new boolean[nF]; x.farmer = new boolean[nF];
+        x.months = new int[nP]; x.boss = new int[nP]; x.relFirst = new int[nP + 1]; x.entP = new boolean[nP]; x.app = new double[nP]; int[] rel = new int[16]; int q = 0, r = 0;
+        for (int i = 0; i < nF; i++) { Family f = e.families.get(i); x.money[i] = f.account.money(); x.goods[i] = f.account.goods(); x.income[i] = f.income; System.arraycopy(f.wishes, 0, x.wishes, i * x.K, f.wishes.length); x.farm[i] = f.farm == null || f.farm.closed ? -1 : bi.get(f.farm);
+            for (Person m : f.members) { x.months[q] = m.months; x.boss[q] = m.employer == null ? -1 : bi.get(m.employer); x.entP[q] = m.enterprising; x.app[q] = e.appetite(m);
+                for (List<Person> l : List.of(m.children, m.parents)) for (Person o : l) if (o.alive && o.family != f) { if (r == rel.length) rel = Arrays.copyOf(rel, 2 * r); rel[r++] = fi.get(o.family); } x.relFirst[++q] = r; }
+            x.first[i + 1] = q; }
+        x.rel = Arrays.copyOf(rel, r); x.price = new double[nB]; x.demand = new double[nB]; x.missed = new double[nB]; x.bIncome = new double[nB]; x.pull = new double[nB]; x.bMoney = new long[nB]; x.bGoods = new long[nB]; int[] a = new int[nB], b = new int[nB], c = new int[nB]; int na = 0, nb = 0, nc = 0;
+        for (int i = 0; i < nB; i++) { Business o = e.businesses.get(i); x.price[i] = o.price; x.demand[i] = o.demand; x.missed[i] = o.missed; x.bIncome[i] = o.income; x.bMoney[i] = o.account.money(); x.bGoods[i] = o.account.goods(); if (o.farm) a[na++] = i; else if (o.workshop()) b[nb++] = i; else if (o.luxury) c[nc++] = i; }
+        x.farms = Arrays.copyOf(a, na); x.shops = Arrays.copyOf(b, nb); x.lux = Arrays.copyOf(c, nc); x.queue = new int[nF]; x.tmp = new int[nF]; x.byPrice = new int[na]; return x;
+    }
+    Flat copy() { Flat x = new Flat(); x.p = p; x.nF = nF; x.nP = nP; x.nB = nB; x.K = K; x.rnd.seed = rnd.seed; x.foodPrice = foodPrice; x.savingGoal = savingGoal; x.state = state; x.money = money.clone(); x.goods = goods.clone(); x.income = income.clone(); x.need = need.clone(); x.wishes = wishes.clone(); x.farm = farm.clone(); x.first = first.clone(); x.ent = ent.clone(); x.farmer = farmer.clone(); x.months = months.clone(); x.boss = boss.clone(); x.relFirst = relFirst.clone(); x.rel = rel.clone(); x.entP = entP.clone(); x.app = app.clone(); x.price = price.clone(); x.demand = demand.clone(); x.missed = missed.clone(); x.bIncome = bIncome.clone(); x.pull = pull.clone(); x.bMoney = bMoney.clone(); x.bGoods = bGoods.clone(); x.farms = farms.clone(); x.shops = shops.clone(); x.lux = lux.clone(); x.queue = new int[nF]; x.tmp = new int[nF]; x.byPrice = new int[farms.length]; return x; }
+    long bytes() { return 8L * (3 * nF + nF + nF * K + nP + 7 * nB) + 4L * (3 * nF + 3 * nP + rel.length) + 2 * nF + nP; }
+
+    long free(int f) { return money[f] - Math.round(p.reserveMonths * need[f] * foodPrice * UNIT); }
+    void shop() {
+        boolean[] isFarm = new boolean[nB]; for (int b : farms) isFarm[b] = true;
+        for (int f = 0; f < nF; f++) { double sum = 0; boolean en = false, fa = false; for (int m = first[f]; m < first[f + 1]; m++) { sum += app[m]; int age = months[m] / 12; en |= entP[m] && age >= 18 && age < 65; fa |= boss[m] >= 0 && isFarm[boss[m]]; } need[f] = sum; ent[f] = en; farmer[f] = fa; }
+        for (int b : shops) pull[b] = Math.pow(price[b], -p.priceSense);
+        for (int i = 0; i < nF; i++) tmp[i] = i;
+        for (int i = nF; i > 1; i--) { int k = rnd.nextInt(i), t = tmp[i - 1]; tmp[i - 1] = tmp[k]; tmp[k] = t; }
+        int n = 0; for (int i = 0; i < nF; i++) if (farmer[tmp[i]]) queue[n++] = tmp[i]; for (int i = 0; i < nF; i++) if (!farmer[tmp[i]]) queue[n++] = tmp[i];
+        firstFarm = 0; for (int i = 0; i < farms.length; i++) { int x = farms[i], k = i; for (; k > 0 && price[byPrice[k - 1]] > price[x]; k--) byPrice[k] = byPrice[k - 1]; byPrice[k] = x; }
+        for (int f : queue) food(f);
+        for (int f : queue) { long wanted = Math.round((1 + p.pantryMonths) * need[f] * UNIT) - goods[f]; if (wanted > 0 && income[f] > 0) goods[f] += usual(f, wanted, money[f] / 2); }
+        for (int f : queue) {
+            double spare = free(f), saving = ent[f] ? Math.clamp(spare, 0, savingGoal * UNIT) : 0; long budget = (long) (p.enterprisingSpendRate * saving + p.spendRate * (spare - saving));
+            if (K > 0) budget = Math.min(budget - luxuries(f, Math.max(0, budget)), money[f]);
+            if (budget > 0) { long before = money[f], got = variety(f, budget); comforts += got / UNIT; spentComforts += (before - money[f]) / UNIT; } }
+        if (foodBought > 0) foodPrice = spentOnFood / foodBought;
+    }
+    void food(int f) {
+        long nd = Math.round(need[f] * UNIT); boolean aid = false;
+        for (int a = 0; a < 3 && goods[f] < nd; a++) { long miss = nd - goods[f];
+            if (a == 0) goods[f] += usual(f, miss, money[f]); else goods[f] += buy(f, byPrice, soldOut(), byPrice.length, miss, money[f], false, true);
+            miss = nd - goods[f]; double cost = 0; long left = miss; for (int i = soldOut(); i < byPrice.length; i++) { int b = byPrice[i]; long am = Math.min(left, bGoods[b]); cost += am * price[b]; left -= am; if (left <= 0) break; }
+            long pr = (long) Math.ceil(cost) + 100; if (miss <= 0 || pr <= money[f]) continue; long sh = pr - money[f], got = 0;
+            for (int m = first[f]; m < first[f + 1]; m++) for (int r = relFirst[m]; r < relFirst[m + 1]; r++) if (got < sh) { long gift = Math.clamp(sh - got, 0, Math.max(0, free(rel[r]))); money[rel[r]] -= gift; money[f] += gift; got += gift; }
+            sh -= got; if (sh > 0 && p.foodAid) { long paid = Math.min(sh, state); state -= paid; money[f] += paid; aidPaid += paid / UNIT; aid |= paid > 0; } }
+        if (aid) aided += first[f + 1] - first[f];
+    }
+    int soldOut() { while (firstFarm < byPrice.length && bGoods[byPrice[firstFarm]] == 0) firstFarm++; return firstFarm; }
+    long usual(int f, long wanted, long budget) {
+        if (farms.length == 0) return 0; int reg = farm[f]; if (reg < 0) reg = farms[rnd.nextInt(farms.length)]; int other = reg;
+        for (int i = 1; i < 3; i++) { int b = farms[rnd.nextInt(farms.length)]; if (bGoods[b] > 0 && price[b] < price[other]) other = b; }
+        if (bGoods[reg] == 0 || rnd.nextDouble() < (1 - price[other] / price[reg] - p.switchGain) / (p.switchSurely - p.switchGain)) reg = bGoods[other] > 0 ? other : farms[rnd.nextInt(farms.length)];
+        farm[f] = reg; return some(f, farms, reg, wanted, budget, true);
+    }
+    long some(int f, int[] sellers, int reg, long wanted, long budget, boolean food) {
+        int v = Math.min(3, sellers.length); if (v == 0 || budget <= 0) return 0; pick(sellers, v); sort(v);
+        if (reg >= 0) { int at = 0; while (at < v - 1 && vis[at] != reg) at++; for (int i = at; i > 0; i--) vis[i] = vis[i - 1]; vis[0] = reg; }
+        return buy(f, vis, 0, v, wanted, budget, true, food);
+    }
+    void pick(int[] s, int v) { for (int i = 0; i < v; i++) { int k = i + rnd.nextInt(s.length - i), t = s[i]; s[i] = s[k]; s[k] = t; vis[i] = s[i]; } }
+    void sort(int v) { for (int i = 1; i < v; i++) { int x = vis[i], k = i; for (; k > 0 && price[vis[k - 1]] > price[x]; k--) vis[k] = vis[k - 1]; vis[k] = x; } }
+    long buy(int f, int[] v, int from, int to, long wanted, long budget, boolean firstTry, boolean food) {
+        long got = 0;
+        for (int i = from; i < to && got < wanted && budget > 0; i++) { int b = v[i]; long sold = Math.min(Math.min(wanted - got, (long) (budget / price[b])), bGoods[b]), pay = Math.min(budget, Math.round(sold * price[b]));
+            bGoods[b] -= sold; money[f] -= pay; bMoney[b] += pay; bIncome[b] += pay / UNIT; budget -= pay; got += sold; demand[b] += sold / UNIT; if (food) { spentOnFood += pay / UNIT; foodBought += sold / UNIT; } }
+        double miss = firstTry ? Math.min(wanted - got, budget / price[v[to - 1]]) / UNIT / (to - from) : 0;
+        if (miss > 0.001) for (int i = from; i < to; i++) { demand[v[i]] += miss; missed[v[i]] += miss; }
+        return got;
+    }
+    long luxuries(int f, long budget) {
+        double kept = 0, head = budget / UNIT / (first[f + 1] - first[f]), part = budget / UNIT * head / (head + p.luxuryTaste) / p.luxuryKinds;
+        for (int k = f * K; k < f * K + K; k++) { double w = Math.min(wishes[k] + part, Math.max(wishes[k] * 0.9, p.luxuryPatience * part)); kept += Math.max(0, w - wishes[k]); wishes[k] = w; }
+        long before = money[f]; int own = f * K + p.ownLuxury; long m = Math.min((long) (wishes[own] * UNIT), Math.max(0, free(f))); if (m > 0 && lux.length > 0) some(f, lux, -1, Long.MAX_VALUE, m, false);
+        wishes[own] = Math.max(0, wishes[own] - (before - money[f]) / UNIT); return Math.min(budget, Math.round(kept * UNIT));
+    }
+    long variety(int f, long budget) {
+        int v = Math.min(p.workshopVisits, shops.length); if (v == 0) return 0; pick(shops, v); double sum = 0; for (int i = 0; i < v; i++) sum += pull[vis[i]]; long before = money[f], got = 0;
+        for (int i = 0; i < v; i++) { long part = (long) (budget * pull[vis[i]] / sum); if (part > 0) got += buy(f, vis, i, i + 1, Long.MAX_VALUE, part, false, false); }
+        long left = budget - (before - money[f]); if (left <= 0) return got; sort(v); return got + buy(f, vis, 0, v, Long.MAX_VALUE, left, true, false);
+    }
+    /** @return what differs from the real place */
+    String differs(PeopleEconomy e) {
+        for (int i = 0; i < nF; i++) { Family f = e.families.get(i); if (f.account.money() != money[i] || f.account.goods() != goods[i]) return "family " + i; for (int k = 0; k < f.wishes.length; k++) if (f.wishes[k] != wishes[i * K + k]) return "wish " + i; }
+        for (int i = 0; i < nB; i++) { Business b = e.businesses.get(i); if (b.account.money() != bMoney[i] || b.account.goods() != bGoods[i] || b.demand != demand[i] || b.missed != missed[i] || b.income != bIncome[i]) return "business " + i; }
+        return e.state.money() != state ? "state" : null;
+    }
+}

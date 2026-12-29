@@ -1,0 +1,30 @@
+--- /dev/fd/63	2026-12-29 15:08:52.000000000 +0100
++++ /c/Users/abdal/AppData/Local/Temp/claude/s/255920147599/scratchpad/Fsrc/de/bushnaq/abdalla/economy/people/PeopleEconomy.java	2026-12-29 15:03:36.056857600 +0100
+@@ -575,7 +575,7 @@
+ 
+     // ---------------------------------------------------------------- shopping
+ 
+-    private double appetite(Person x) {
++    double appetite(Person x) {
+         return x.age() < p.adultAge ? p.childAppetite : 1;
+     }
+ 
+@@ -591,7 +591,9 @@
+         return sum;
+     }
+ 
++    static java.util.function.Function<PeopleEconomy, Flat> before; static java.util.function.BiConsumer<PeopleEconomy, Flat> behind;
+     private void shop() {
++        Flat flat = before == null ? null : before.apply(this);
+         List<Business> farms     = new ArrayList<>(businesses.stream().filter(b -> b.farm).toList());
+         List<Business> workshops = new ArrayList<>(businesses.stream().filter(Business::workshop).toList());
+         List<Family>   queue     = new ArrayList<>(families);
+@@ -626,6 +628,8 @@
+                 spentOnComforts += (before - f.account.money()) / UNIT;
+             }
+         }
++        if (flat != null)
++            behind.accept(this, flat);
+         if (finance != null)
+             finance.maintain(workshops);
+         if (foodBought > 0)

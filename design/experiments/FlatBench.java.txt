@@ -1,0 +1,19 @@
+package de.bushnaq.abdalla.economy.people;
+import java.util.*; import java.util.concurrent.*; import java.util.concurrent.atomic.LongAdder; import java.util.stream.*;
+class FlatBench { public static void main(String[] a) throws Exception {
+  int places = Integer.parseInt(a[0]), years = Integer.parseInt(a[1]); World w = new World(SpeedWatch.size(places, 2500).andThen(p -> p.threads = 16), 1);
+  for (int m = 0; m < years * 12; m++) w.advanceMonth();
+  long s0 = shop(w), t = System.nanoTime(); int n = 12; for (int m = 0; m < n; m++) w.advanceMonth(); double real = (shop(w) - s0) / 1e6 / n, month = (System.nanoTime() - t) / 1e6 / n;
+  var seedField = Random.class.getDeclaredField("seed"); seedField.setAccessible(true); Flat[] all = new Flat[places]; var wrong = new ConcurrentLinkedQueue<String>();
+  PeopleEconomy.before = e -> { try { return all[e.place] = Flat.of(e, ((java.util.concurrent.atomic.AtomicLong) seedField.get(e.random)).get()); } catch (Exception x) { throw new RuntimeException(x); } };
+  PeopleEconomy.behind = (e, f) -> { Flat c = f.copy(); c.shop(); String d = c.differs(e); if (d != null) wrong.add("place " + e.place + ": " + d); };
+  w.advanceMonth(); PeopleEconomy.before = null;
+  long people = Arrays.stream(all).mapToLong(f -> f.nP).sum(), bytes = Arrays.stream(all).mapToLong(Flat::bytes).sum();
+  System.out.printf("%d places, %d people, year %d, month %.0f ms. Different places: %d %s%n", places, people, years, month, wrong.size(), wrong.stream().limit(3).toList());
+  System.out.printf("data for shopping: %.0f MB, %.0f bytes per person, %.0f KB per place%n", bytes / 1e6, (double) bytes / people, bytes / 1e3 / places);
+  System.out.printf("real program: %.0f ms of thread time per month, %.0f ns per person%n", real, real * 1e6 / people);
+  for (int th : new int[]{1, 16, 32}) { var pool = new ForkJoinPool(th); double best = 1e9, sumWork = 0; for (int r = 0; r < (th == 1 ? 6 : 25); r++) { Flat[] c = pool.submit(() -> Arrays.stream(all).parallel().map(Flat::copy).toArray(Flat[]::new)).join(); var work = new LongAdder(); long t0 = System.nanoTime();
+      pool.submit(() -> Arrays.stream(c).parallel().forEach(f -> { long q = System.nanoTime(); f.shop(); work.add(System.nanoTime() - q); })).join(); double ms = (System.nanoTime() - t0) / 1e6; if (ms < best) { best = ms; sumWork = work.sum() / 1e6; } }
+    System.out.printf("flat arrays, %2d threads: %.1f ms for everybody, %.0f ms of thread time, %.0f ns per person%n", th, best, sumWork, sumWork * 1e6 / people); }
+  System.exit(0); }
+  static long shop(World w) { return w.places.stream().mapToLong(e -> e.stepNanos.getOrDefault("shopping", 0L)).sum(); } }
