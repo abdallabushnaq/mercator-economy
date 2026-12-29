@@ -124,6 +124,31 @@ class WorldTest {
         assertEquals(1, histories.stream().distinct().count(), histories.toString());
     }
 
+    /** ships that decide at the same time must not lose or create money, and not depend on the number of threads */
+    @Test
+    void shipsAtOnceKeepTheMoney() {
+        List<Integer> histories = IntStream.of(1, 5).mapToObj(threads -> {
+            World w = new World(SpeedWatch.size(40).andThen(p -> {
+                p.shipsAtOnce = true;
+                p.onlyWithCargo = true;
+                p.payDays     = 5;
+                p.threads     = threads;
+            }), 3);
+            long before = w.baseMoney();
+            int  hash   = 1;
+            for (int m = 0; m < 60; m++) {
+                for (PeopleStats s : w.advanceMonth())
+                    hash = 31 * hash + s.hashCode();
+                assertEquals(before, w.baseMoney(), "month " + m);
+                // the markets are closed, all money is where it belongs
+                w.places.forEach(e -> e.ledger.audit());
+            }
+            assertTrue(w.ships() > 40, w.ships() + " ships");
+            return hash;
+        }).toList();
+        assertEquals(histories.get(0), histories.get(1));
+    }
+
     /** places that trade at the same time must not know a common place */
     @Test
     void distantPlacesShareNoNeighbour() {

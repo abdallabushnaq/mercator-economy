@@ -42,11 +42,43 @@ We recorded how long every task of a year took and calculated the best order.
 **This alone brings at most a quarter.** Neighbours still wait for each other, and these chains run through the whole world. More cores do not help.
 It would also need a new rule: ships only trade near their home, because a ship is changed by its home and by the port where it is.
 
+## Experiment 3: all ships of a day decide at once (built, with switches)
+
+`shipsAtOnce`: first all ships sell, then every place publishes prices and stocks, then all ships decide and load. Ships in other ports only hear about it the
+next day. `payDays`: on how many days of the month places are paid and go shopping.
+
+| 1 million people at the start, year 30, 32 threads | One month | 1000 years |
+|---|---|---|
+| Today | 0.30 s | 50 minutes |
+| Ships at once | 0.31 to 0.33 s | 52 to 54 minutes |
+| Ships at once, 5 pay days instead of 30 | 0.24 to 0.25 s | 39 to 41 minutes |
+| Ships at once, 2 pay days (stability not tested) | 0.22 s | 37 minutes |
+
+The hours in FINDINGS.md are rounded up. Nearly all of the gain comes from fewer pay days, because more places can be calculated on the same day.
+
+**Stable?** 72 mild and 72 hard worlds over 80 years with ships at once and 5 pay days: no place dies out, nobody starves in the mild round, starvation in the hard one
+does not change by more than chance, unemployment and the worst year stay within the limits set in gpu.md. There are 7% more ships. Money is compared every month, and
+not a coin was missing in any world.
+
+**What did not help at full size,** although the profile promised it: a luxury market in flat rows (`LuxuryMarket`, same history, half the computing time for selling),
+and ports that remember prices. The time is lost in one overcrowded port, everybody waits for it.
+
+## Two flaws in the rules of trade
+
+Found because the busiest port took so long. **Both are in the version on main as well.**
+
+1. **Ships sail without cargo.** They plan a trip if the margin is above zero, but refuse to load below 5%. 71% of the ships that wanted to load left empty (6 places,
+   years 20 to 25), 80% with 100 places. Switch `onlyWithCargo`: they only plan trips they would load for, and none leaves empty. 72 worlds: unemployment
+   6.0 instead of 6.4% in the mild round, 8% more ships there, nothing gets worse by more than small amounts.
+2. **Ships travel in herds (not fixed).** Around 100 empty ships hear of the same cheap goods and all go there. A few get something, the others go on together. The
+   simulation counts cargo that is on its way, but not empty ships on their way to buy. This only shows with 400 places, not with 100.
+
 ## What follows
 
 | | One month | 1000 years |
 |---|---|---|
 | Now (measured month) | 0.30 s | 1 hour |
+| Ships at once and 5 pay days (measured month) | 0.25 s | 40 minutes |
 | Everything as good as shopping in experiment 1 (extrapolated, not shown) | about 0.09 s | about 20 minutes |
 
 The second line needs both: **flat arrays for all steps, and ports that do not wait for each other**, so all ships of a day decide on the prices of that morning.
@@ -57,7 +89,6 @@ same time, a GPU needs many thousands of independent tasks.
 
 ## Steps
 
-1. The same experiment with trade in the ports, all ships at once. It is half of a month and the largest unknown.
-2. If it works: people, families and businesses as flat arrays in the program, step by step, always compared with the old one to the last coin.
-3. Then ports at once, with a switch, and a comparison of the economy.
-4. Then queues inside a place, first on the CPU. After that a GPU is only a translation.
+1. Ships know how many others are on their way to buy the same goods. Then measure again, the overcrowded ports should disappear.
+2. People, families and businesses as flat arrays in the program, step by step, always compared with the old one to the last coin. Shopping showed half the computing time.
+3. Then queues inside a place, first on the CPU. After that a GPU is only a translation.

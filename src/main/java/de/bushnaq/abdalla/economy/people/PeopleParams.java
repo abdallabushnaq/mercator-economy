@@ -5,6 +5,12 @@ public final class PeopleParams {
     /** slower, but shows in which step money or goods got lost */
     public boolean auditEveryStep     = false;
 
+    /** true: ships only plan trips with goods they are willing to load, false: many find nothing cheap enough in the store and sail empty */
+    public boolean onlyWithCargo      = false;
+    /** ships in different ports decide at the same time and only hear the next day what the others did; faster with many threads */
+    public boolean shipsAtOnce        = false;
+    /** on how many days of the month places are paid and go shopping; with fewer days more places can be calculated at the same time */
+    public int     payDays            = 30;
     /** threads for one world, the results are always the same; 1 is best for many worlds at once */
     public int     threads            = 1;
 

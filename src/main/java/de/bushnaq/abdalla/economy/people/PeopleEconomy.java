@@ -668,9 +668,8 @@ public final class PeopleEconomy {
         return Math.min(budget, Math.round(kept * UNIT));
     }
 
-    /** a family bought a luxury from a ship and enjoys it */
-    void luxuryBought(Family f, long goods, long money) {
-        ledger.consume(f.account, goods);
+    /** a family bought a luxury from a ship */
+    void soldByShip(long money) {
         shipPurchases++;
         shipSales += money / UNIT;
     }
