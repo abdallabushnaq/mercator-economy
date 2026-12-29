@@ -302,6 +302,11 @@ public final class World {
         Arrays.fill(demands[place], null);
     }
 
+    /** ships on their way that have no cargo and do not go to buy anything */
+    long shipsWithoutPurpose() {
+        return traders.stream().filter(t -> t.daysLeft > 0 && t.cargo() == 0 && t.wants == 0).count();
+    }
+
     int ships() {
         return traders.size();
     }

@@ -94,6 +94,20 @@ is 6.5% instead of 6.3% in the mild round and the same in the hard round. The ri
 **Ships are fast compared to hunger.** A trip takes at most 10 days, people go hungry about 9 months after a failed harvest. With trips of
 up to 100 days, 148 people per world starve in the first 20 years, and four times as many ships are needed.
 
+**Traders do not sail for nothing.** They only plan a trip if they would really load the goods, and they know how much others who are already on their way want
+to buy. In real life: nobody sends a ship for goods that are too expensive or already promised to others. Without it 71% of the ships that wanted to load left empty, and in a world
+of 400 places about 100 empty ships chased the same goods together. 72 worlds each, years 20 to 80:
+
+| Per world | Mild, with | Mild, without | Hard, with | Hard, without |
+|---|---|---|---|---|
+| Starved | 0 | 0 | **0** | 11.5 |
+| Worlds where more than 10 people starved | 0 | 0 | **0 of 72** | 7 of 72 |
+| Unemployment | **6.2%** | 6.4% | 7.1% | 7.0% |
+| Ships | 24.2 | 26.9 | 22.2 | 25.5 |
+| Bankrupt businesses | 270 | **239** | 121 | **110** |
+
+The price is about 10% more bankruptcies.
+
 **Steady customers for farms and workshops of luxuries.** Families have a regular farm and leave it if another one is clearly cheaper. Ships
 buy a bit from many workshops instead of emptying the cheapest. In real life: habits and long-standing suppliers. Without it sales jump up
 and down, and businesses keep hiring and dismissing people: unemployment is up to twice as high.

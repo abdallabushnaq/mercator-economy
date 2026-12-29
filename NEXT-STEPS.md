@@ -68,7 +68,8 @@ not just packaging it. Questions to answer then:
 
 We need many tests with 1 million people over 1000 years. One took 3 days (calculated from a measured month in year 30), now it is about 1 hour. No full run
 was made yet. The target is 1 hour, always tested at the full size. Measurements and options are in
-[ticket 1](https://github.com/abdallabushnaq/mercator-economy/issues/1), and the idea of a GPU in [its own design](design/gpu.md). Speed in the running game is a separate and less urgent question.
+[ticket 1](https://github.com/abdallabushnaq/mercator-economy/issues/1), the idea of a GPU in [its own design](design/gpu.md), and what this computer can do in [limits](design/limits.md)
+(shopping on flat arrays needs half the time, so all other steps should follow). Speed in the running game is a separate and less urgent question.
 
 ## Done
 

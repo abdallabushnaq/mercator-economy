@@ -6,9 +6,9 @@ public final class PeopleParams {
     public boolean auditEveryStep     = false;
 
     /** true: ships only plan trips with goods they are willing to load, false: many find nothing cheap enough in the store and sail empty */
-    public boolean onlyWithCargo      = false;
+    public boolean onlyWithCargo      = true;
     /** true: traders know how much others who are already on their way want to buy, false: many empty ships sail to the same goods */
-    public boolean knowBuyers         = false;
+    public boolean knowBuyers         = true;
     /** ships in different ports decide at the same time and only hear the next day what the others did; faster with many threads */
     public boolean shipsAtOnce        = false;
     /** on how many days of the month places are paid and go shopping; with fewer days more places can be calculated at the same time */

@@ -1,6 +1,6 @@
 # How fast could this computer be?
 
-State: 29 December 2026, branch `fast-core`. Ryzen 9 3950X, 16 cores, 32 threads. World with 400 places in year 30, 1.4 million people.
+State: 29 December 2026. Ryzen 9 3950X, 16 cores, 32 threads. World with 400 places in year 30, 1.4 million people.
 The code of the experiments is in `design/experiments`, unpolished and not part of the program. The two patches show where it was plugged in.
 
 ## What the computer can do (measured)
@@ -65,7 +65,7 @@ and ports that remember prices. The time is lost in one overcrowded port, everyb
 
 ## Two flaws in the rules of trade
 
-Found because the busiest port took so long. **Both are in the version on main as well.**
+Found because the busiest port took so long. **Both are fixed now, the switches `onlyWithCargo` and `knowBuyers` are on.** "Today" below means before that.
 
 1. **Ships sail without cargo.** They plan a trip if the margin is above zero, but refuse to load below 5%. 71% of the ships that wanted to load left empty (6 places,
    years 20 to 25), 80% with 100 places. Switch `onlyWithCargo`: they only plan trips they would load for, and none leaves empty. 72 worlds: unemployment
@@ -108,6 +108,6 @@ same time, a GPU needs many thousands of independent tasks.
 
 ## Steps
 
-1. Decide which rules of trade become normal, see above.
-2. People, families and businesses as flat arrays in the program, step by step, always compared with the old one to the last coin. Shopping showed half the computing time.
+1. Done: the two rules of trade are on. Ships at once and fewer pay days stay switches that are off.
+2. **Next:** people, families and businesses as flat arrays in the program, step by step, always compared with the old one to the last coin. Shopping showed half the computing time.
 3. Then queues inside a place, first on the CPU. After that a GPU is only a translation.

@@ -193,6 +193,9 @@ final class WorldStress {
             without("trade", p -> p.trade = false), //
             without("luxuries", p -> p.luxuries = false), //
             without("ships with many sellers", p -> p.manySuppliers = false), //
+            without("trips only with cargo", p -> p.onlyWithCargo = false), //
+            without("counting other buyers", p -> p.knowBuyers = false), //
+            without("both rules against empty trips", p -> p.onlyWithCargo = p.knowBuyers = false), //
             without("fast ships (100 days)", p -> p.longestTravel = 100), //
             without("own days", p -> p.ownDays = false), //
             without("different skills", p -> p.skillSpread = 0), //

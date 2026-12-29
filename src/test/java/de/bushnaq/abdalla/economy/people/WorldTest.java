@@ -124,14 +124,26 @@ class WorldTest {
         assertEquals(1, histories.stream().distinct().count(), histories.toString());
     }
 
+    /** ships used to plan trips for goods that they then refused to load */
+    @Test
+    void shipsSailForAReason() {
+        for (boolean rules : new boolean[]{true, false}) {
+            World w = new World(p -> p.onlyWithCargo = p.knowBuyers = rules, 1);
+            long  n = 0;
+            for (int m = 0; m < 240; m++) {
+                w.advanceMonth();
+                n += w.shipsWithoutPurpose();
+            }
+            assertEquals(rules, n == 0, n + " ships without a purpose, rules " + rules);
+        }
+    }
+
     /** ships that decide at the same time must not lose or create money, and not depend on the number of threads */
     @Test
     void shipsAtOnceKeepTheMoney() {
         List<Integer> histories = IntStream.of(1, 5).mapToObj(threads -> {
             World w = new World(SpeedWatch.size(40).andThen(p -> {
                 p.shipsAtOnce = true;
-                p.onlyWithCargo = true;
-                p.knowBuyers  = true;
                 p.payDays     = 5;
                 p.threads     = threads;
             }), 3);
